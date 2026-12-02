@@ -27,7 +27,7 @@ python -m pytest -o addopts="" -q
 | 7 — Dashboard and Frontend Integration | `670df4f` | **363 passed** | Selesai |
 | 8 — Recap and Period Reports | `51e482e` | **417 passed** | Selesai |
 | 9 — REST API Completion | `e27c716` | **430 passed** | Selesai |
-| 10 — Error Handling and Security Basics | *lihat `git log`* | **454 passed** | Selesai |
+| 10 - Error Handling and Security Basics | `b7fe74b` | **454 passed** | Selesai |
 
 ---
 
@@ -380,7 +380,7 @@ git checkout 847adaa && python -m pytest -o addopts="" -q   # 330 passed
 git checkout 670df4f && python -m pytest -o addopts="" -q   # 363 passed
 git checkout 51e482e && python -m pytest -o addopts="" -q   # 417 passed
 git checkout e27c716 && python -m pytest -o addopts="" -q   # 430 passed
-# Phase 10: hash dicatat setelah commit phase dibuat (lihat baris tabel di atas)
+git checkout b7fe74b && python -m pytest -o addopts="" -q   # 454 passed
 ```
 
 Phase berikutnya: hash dicatat setelah commit phase tersebut dibuat, lalu diisi di sini pada koreksi dokumentasi berikutnya.
