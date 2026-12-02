@@ -28,7 +28,7 @@ python -m pytest -o addopts="" -q
 | 8 — Recap and Period Reports | `51e482e` | **417 passed** | Selesai |
 | 9 — REST API Completion | `e27c716` | **430 passed** | Selesai |
 | 10 — Error Handling and Security Basics | `b7fe74b` | **454 passed** | Selesai |
-| 11 — Automated Testing and QA | *lihat `git log`* | **454 passed** (QA live 168/168) | Selesai |
+| 11 — Automated Testing and QA | `316f65f` | **454 passed** (QA live 168/168) | Selesai |
 
 ---
 
@@ -403,7 +403,7 @@ git checkout 670df4f && python -m pytest -o addopts="" -q   # 363 passed
 git checkout 51e482e && python -m pytest -o addopts="" -q   # 417 passed
 git checkout e27c716 && python -m pytest -o addopts="" -q   # 430 passed
 git checkout b7fe74b && python -m pytest -o addopts="" -q   # 454 passed
-# Phase 11: hash dicatat setelah commit phase dibuat (QA live: 168/168)
+git checkout 316f65f && python -m pytest -o addopts="" -q   # 454 passed
 ```
 
 QA black-box Phase 11 memakai harness temporer dengan database terpisah; lihat `docs/qa-report-phase-11.md` untuk perintah dan batasnya.
