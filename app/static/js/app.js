@@ -110,4 +110,48 @@
       window.location.reload();
     }));
   });
+
+  const attendanceForm = document.getElementById("attendance-form");
+  if (attendanceForm) {
+    attendanceForm.addEventListener("submit", handle(async function () {
+      const classId = attendanceForm.getAttribute("data-class-id");
+      const attendanceDate = attendanceForm.getAttribute("data-date");
+      const entries = [];
+
+      attendanceForm
+        .querySelectorAll("[data-student]")
+        .forEach(function (input) {
+          if (!input.checked) return;
+
+          const studentId = input.getAttribute("data-student");
+          const notesField = attendanceForm.querySelector(
+            '[data-notes="' + studentId + '"]'
+          );
+
+          entries.push({
+            student_id: Number(studentId),
+            status: input.value,
+            notes: notesField && notesField.value !== "" ? notesField.value : null
+          });
+        });
+
+      if (entries.length === 0) {
+        showMessage("Pilih status untuk minimal satu siswa.", "error");
+        return;
+      }
+
+      const result = await callApi("POST", "/api/attendance/bulk", {
+        class_id: Number(classId),
+        attendance_date: attendanceDate,
+        entries: entries
+      });
+
+      showMessage(
+        "Tersimpan: " + result.saved + " (baru " + result.created +
+        ", diperbarui " + result.updated + ").",
+        "ok"
+      );
+      window.setTimeout(function () { window.location.reload(); }, 900);
+    }));
+  }
 })();

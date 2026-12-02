@@ -147,6 +147,67 @@ class AttendanceRepository:
 
         return [self.get(attendance_id) for attendance_id in created_ids]  # type: ignore[misc]
 
+    def upsert_many(self, rows: list[dict[str, Any]]) -> dict[str, Any]:
+        """Menyimpan roster sebagai upsert dalam SATU transaksi.
+
+        Record yang sudah ada untuk (student_id, attendance_date) diperbarui
+        di tempat sehingga id dan created_at tidak berubah; record baru
+        di-insert. Semua baris sukses atau semua di-rollback.
+        """
+        if not rows:
+            return {"created": 0, "updated": 0, "records": []}
+
+        now = utcnow_iso()
+        created = 0
+        updated = 0
+        ids: list[int] = []
+
+        with self.connection:
+            for row in rows:
+                existing = self.connection.execute(
+                    "SELECT id FROM attendance"
+                    " WHERE student_id = ? AND attendance_date = ?",
+                    (row["student_id"], row["attendance_date"]),
+                ).fetchone()
+
+                if existing is not None:
+                    self.connection.execute(
+                        "UPDATE attendance SET class_id = ?, status = ?, notes = ?,"
+                        " updated_at = ? WHERE id = ?",
+                        (
+                            row["class_id"],
+                            row["status"],
+                            row.get("notes"),
+                            now,
+                            existing["id"],
+                        ),
+                    )
+                    ids.append(existing["id"])
+                    updated += 1
+                else:
+                    cursor = self.connection.execute(
+                        "INSERT INTO attendance"
+                        " (student_id, class_id, attendance_date, status, notes,"
+                        " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            row["student_id"],
+                            row["class_id"],
+                            row["attendance_date"],
+                            row["status"],
+                            row.get("notes"),
+                            now,
+                            now,
+                        ),
+                    )
+                    ids.append(cursor.lastrowid)
+                    created += 1
+
+        return {
+            "created": created,
+            "updated": updated,
+            "records": [self.get(attendance_id) for attendance_id in ids],
+        }
+
     def update(self, attendance_id: int, changes: dict[str, Any]) -> dict[str, Any] | None:
         assignments: list[str] = []
         params: list[Any] = []

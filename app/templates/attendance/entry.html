@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if form_error %}
+  <p class="flash is-error">{{ form_error }}</p>
+{% endif %}
+
+<form class="toolbar" method="get" action="{{ url_for('pages.attendance_entry') }}">
+  <select name="class_id" required>
+    <option value="">Pilih kelas</option>
+    {% for item in classes %}
+    <option value="{{ item.id }}" {{ 'selected' if selected_class == item.id|string else '' }}>
+      {{ item.class_name }}
+    </option>
+    {% endfor %}
+  </select>
+  <input type="date" name="date" value="{{ selected_date }}" required>
+  <button type="submit">Tampilkan roster</button>
+</form>
+
+{% if selected_class and selected_date %}
+<section class="card">
+  <h2>Roster absensi</h2>
+
+  {% if roster %}
+  <form id="attendance-form"
+        data-class-id="{{ selected_class }}"
+        data-date="{{ selected_date }}">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>NIS</th>
+          <th>Nama</th>
+          <th>Status</th>
+          <th>Catatan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in roster %}
+        <tr>
+          <td>{{ row.nis or '—' }}</td>
+          <td>{{ row.full_name }}</td>
+          <td class="status-cell">
+            {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
+            <label class="status-option">
+              <input type="radio"
+                     name="status_{{ row.student_id }}"
+                     value="{{ status }}"
+                     data-student="{{ row.student_id }}"
+                     {{ 'checked' if row.status == status else '' }}>
+              {{ status }}
+            </label>
+            {% endfor %}
+            {% if row.status %}
+            <span class="badge badge-ok">tersimpan</span>
+            {% endif %}
+          </td>
+          <td>
+            <input type="text" maxlength="255"
+                   name="notes_{{ row.student_id }}"
+                   data-notes="{{ row.student_id }}"
+                   value="{{ row.notes or '' }}"
+                   placeholder="Opsional">
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p class="muted">
+      Siswa yang statusnya tidak dipilih akan dilewati. Menyimpan ulang
+      tanggal yang sama akan memperbarui record yang sudah ada.
+    </p>
+
+    <button type="submit">Simpan absensi</button>
+  </form>
+  {% else %}
+  <p class="muted">Kelas ini belum memiliki siswa aktif.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

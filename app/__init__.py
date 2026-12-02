@@ -20,11 +20,18 @@ def create_app(config_object: type = Config) -> Flask:
     errors.register_error_handlers(app)
 
     # Blueprint halaman dan API didaftarkan bertahap pada phase berikutnya.
-    from app.routes import api_classes, api_students, health, pages
+    from app.routes import (
+        api_attendance,
+        api_classes,
+        api_students,
+        health,
+        pages,
+    )
 
     app.register_blueprint(health.bp)
     app.register_blueprint(pages.bp)
     app.register_blueprint(api_classes.bp)
     app.register_blueprint(api_students.bp)
+    app.register_blueprint(api_attendance.bp)
 
     return app

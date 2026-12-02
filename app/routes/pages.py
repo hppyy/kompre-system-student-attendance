@@ -4,6 +4,7 @@ from flask import Blueprint, render_template, request
 
 from app.database import get_db
 from app.errors import ApiError
+from app.services.attendance_service import AttendanceService
 from app.services.class_service import ClassService
 from app.services.student_service import StudentService
 
@@ -91,4 +92,81 @@ def students_detail(student_id: int):
         page_title=context["student"]["full_name"],
         active="students",
         **context,
+    )
+
+# ----------------------------------------------------------------------
+# Absensi
+# ----------------------------------------------------------------------
+
+
+@bp.get("/attendance")
+def attendance_entry():
+    """Roster absensi satu kelas untuk satu tanggal."""
+    connection = get_db()
+    class_service = ClassService(connection)
+    attendance_service = AttendanceService(connection)
+
+    classes = class_service.list()
+    selected_class = request.args.get("class_id") or ""
+    selected_date = request.args.get("date") or ""
+
+    roster = []
+    context = {
+        "classes": classes,
+        "selected_class": selected_class,
+        "selected_date": selected_date,
+        "roster": roster,
+    }
+
+    if selected_class and selected_date:
+        try:
+            roster = attendance_service.roster_context(
+                selected_class, selected_date
+            )
+            context["roster"] = roster
+        except ApiError as error:
+            context["form_error"] = error.message
+
+    return render_template(
+        "attendance/entry.html",
+        page_title="Input Absensi",
+        active="attendance",
+        **context,
+    )
+
+
+@bp.get("/attendance/history")
+def attendance_history():
+    """Riwayat absensi dengan filter."""
+    connection = get_db()
+    class_service = ClassService(connection)
+    student_service = StudentService(connection)
+    attendance_service = AttendanceService(connection)
+
+    filters = {
+        "class_id": request.args.get("class_id") or None,
+        "student_id": request.args.get("student_id") or None,
+        "status": request.args.get("status") or None,
+        "start_date": request.args.get("start_date") or None,
+        "end_date": request.args.get("end_date") or None,
+    }
+
+    records = []
+    form_error = None
+
+    if any(filters.values()):
+        try:
+            records = attendance_service.list_records(**filters)
+        except ApiError as error:
+            form_error = error.message
+
+    return render_template(
+        "attendance/history.html",
+        page_title="Riwayat Absensi",
+        active="attendance",
+        records=records,
+        classes=class_service.list(include_inactive=True),
+        students=student_service.list(include_inactive=True),
+        filters=filters,
+        form_error=form_error,
     )

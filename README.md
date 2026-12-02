@@ -17,7 +17,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 3 — Database and Domain Models | **Selesai** — koneksi SQLite, skema, entity, test constraint |
 | 4 — Repositories and Core Services | **Selesai** — repository, service absensi/rekap, error envelope |
 | 5 — Class and Student Management | **Selesai** — service + API + halaman kelas & siswa |
-| 6–14 | Belum dimulai |
+| 6 — Attendance Recording | **Selesai** — roster upsert, riwayat, halaman absensi |
+| 7–14 | Belum dimulai |
 
 ## Dokumen perencanaan
 
@@ -63,8 +64,19 @@ docs/
 | `/classes/<id>` | detail kelas + roster siswa |
 | `/students` | daftar siswa, filter kelas, pencarian, tambah |
 | `/students/<id>` | profil siswa + ringkasan absensi |
+| `/attendance` | input absensi harian per kelas (roster 4 status + catatan) |
+| `/attendance/history` | riwayat absensi dengan filter tanggal/kelas/siswa/status |
 
-Form memakai `fetch()` ke REST API sehingga validasi hanya ada di service. Belum ada halaman absensi, dashboard, rekap, dan laporan — itu Phase 6–8.
+Form memakai `fetch()` ke REST API sehingga validasi hanya ada di service. Belum ada dashboard, rekap, dan laporan — itu Phase 7–8.
+
+## Pencatatan absensi
+
+`POST /api/attendance/bulk` menyimpan roster satu kelas untuk satu tanggal sebagai **upsert**:
+
+- record baru → di-insert (`created`)
+- siswa+tanggal yang sudah ada → diperbarui di tempat, `id` dan `created_at` tetap (`updated`)
+
+Seluruh batch berjalan dalam satu transaksi. Satu entri tidak valid membatalkan semuanya, sehingga roster tidak pernah tersimpan setengah. Koreksi satu record memakai `PUT /api/attendance/<id>`; endpoint hapus absensi sengaja tidak disediakan.
 
 ## Kebijakan hapus
 

@@ -100,6 +100,16 @@ class AttendanceService:
                 fields={"student_id": "sudah tercatat pada tanggal tersebut"},
             )
 
+    def get(self, attendance_id: Any) -> dict[str, Any]:
+        """Satu record absensi berdasarkan id."""
+        identifier = as_int(attendance_id, field="id", label="ID absensi")
+        record = self.attendance.get(identifier)
+
+        if record is None:
+            raise ApiError("not_found", "Absensi tidak ditemukan.", http_status=404)
+
+        return record
+
     # ------------------------------------------------------------------
     # Operasi
     # ------------------------------------------------------------------
@@ -183,7 +193,12 @@ class AttendanceService:
         return updated
 
     def save_roster(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """Menyimpan absensi satu kelas untuk satu tanggal, all-or-nothing."""
+        """Menyimpan absensi satu kelas untuk satu tanggal.
+
+        Record yang sudah ada diperbarui (id tetap), yang belum ada dibuat.
+        Seluruh batch berjalan dalam satu transaksi: satu entri tidak valid
+        membatalkan semuanya.
+        """
         class_id = self._active_class(payload.get("class_id"))
         attendance_date = self._attendance_date(payload.get("attendance_date"))
 
@@ -210,8 +225,6 @@ class AttendanceService:
                 )
             seen_students.add(student["id"])
 
-            self._ensure_not_duplicate(student["id"], attendance_date)
-
             rows.append(
                 {
                     "student_id": student["id"],
@@ -223,15 +236,69 @@ class AttendanceService:
             )
 
         try:
-            records = self.attendance.create_many(rows)
+            result = self.attendance.upsert_many(rows)
         except sqlite3.IntegrityError:
             raise ApiError(
                 "duplicate_attendance",
-                "Sebagian absensi sudah tercatat; tidak ada data yang disimpan.",
+                "Sebagian absensi tidak dapat disimpan; tidak ada data yang berubah.",
                 http_status=409,
             ) from None
 
-        return {"saved": len(records), "records": records}
+        return {
+            "saved": len(result["records"]),
+            "created": result["created"],
+            "updated": result["updated"],
+            "records": result["records"],
+        }
+
+    def list_records(
+        self,
+        date: Any = None,
+        class_id: Any = None,
+        student_id: Any = None,
+        status: Any = None,
+        start_date: Any = None,
+        end_date: Any = None,
+    ) -> list[dict[str, Any]]:
+        """Riwayat absensi terfilter untuk API dan halaman."""
+        if date is not None and (start_date is not None or end_date is not None):
+            raise validation_error(
+                "date",
+                "Gunakan date saja atau start_date/end_date, jangan keduanya.",
+            )
+
+        parsed_date = (
+            self._attendance_date(date) if date is not None else None
+        )
+
+        parsed_start = parsed_end = None
+        if start_date is not None or end_date is not None:
+            from app.services.report_service import ReportService
+
+            parsed_start, parsed_end = ReportService(
+                self.attendance.connection
+            ).resolve_range(start_date, end_date)
+
+        parsed_status = as_status(status) if status is not None else None
+        parsed_class = (
+            as_int(class_id, field="class_id", label="Kelas")
+            if class_id is not None
+            else None
+        )
+        parsed_student = (
+            as_int(student_id, field="student_id", label="Siswa")
+            if student_id is not None
+            else None
+        )
+
+        return self.attendance.list(
+            date=parsed_date,
+            class_id=parsed_class,
+            student_id=parsed_student,
+            status=parsed_status,
+            start_date=parsed_start,
+            end_date=parsed_end,
+        )
 
     def roster_context(self, class_id: int, attendance_date: str) -> list[dict[str, Any]]:
         """Daftar siswa aktif satu kelas beserta status absensinya (bila ada)."""

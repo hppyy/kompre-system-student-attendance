@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if form_error %}
+  <p class="flash is-error">{{ form_error }}</p>
+{% endif %}
+
+<form class="toolbar" method="get" action="{{ url_for('pages.attendance_history') }}">
+  <input type="date" name="start_date" value="{{ filters.start_date or '' }}">
+  <input type="date" name="end_date" value="{{ filters.end_date or '' }}">
+
+  <select name="class_id">
+    <option value="">Semua kelas</option>
+    {% for item in classes %}
+    <option value="{{ item.id }}" {{ 'selected' if filters.class_id == item.id|string else '' }}>
+      {{ item.class_name }}
+    </option>
+    {% endfor %}
+  </select>
+
+  <select name="student_id">
+    <option value="">Semua siswa</option>
+    {% for item in students %}
+    <option value="{{ item.id }}" {{ 'selected' if filters.student_id == item.id|string else '' }}>
+      {{ item.full_name }}
+    </option>
+    {% endfor %}
+  </select>
+
+  <select name="status">
+    <option value="">Semua status</option>
+    {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
+    <option value="{{ status }}" {{ 'selected' if filters.status == status else '' }}>
+      {{ status }}
+    </option>
+    {% endfor %}
+  </select>
+
+  <button type="submit">Terapkan</button>
+</form>
+
+<section class="card">
+  <h2>Riwayat absensi</h2>
+
+  {% if records %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Tanggal</th>
+        <th>NIS</th>
+        <th>Nama</th>
+        <th>Kelas</th>
+        <th>Status</th>
+        <th>Catatan</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for record in records %}
+      <tr>
+        <td>{{ record.attendance_date }}</td>
+        <td>{{ record.nis or '—' }}</td>
+        <td>{{ record.student_name }}</td>
+        <td>{{ record.class_name }}</td>
+        <td>
+          <span class="badge badge-status-{{ record.status }}">{{ record.status }}</span>
+        </td>
+        <td>{{ record.notes or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% elif filters.start_date or filters.end_date or filters.class_id or filters.student_id or filters.status %}
+  <p class="muted">Tidak ada absensi yang cocok dengan filter.</p>
+  {% else %}
+  <p class="muted">Pilih filter untuk menampilkan riwayat absensi.</p>
+  {% endif %}
+</section>
+{% endblock %}
