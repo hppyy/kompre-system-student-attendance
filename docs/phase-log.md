@@ -26,7 +26,7 @@ python -m pytest -o addopts="" -q
 | — Dokumentasi D13–D17 + test D14 | `847adaa` | **330 passed** | Selesai |
 | 7 — Dashboard and Frontend Integration | `670df4f` | **363 passed** | Selesai |
 | 8 — Recap and Period Reports | `51e482e` | **417 passed** | Selesai |
-| 9 — REST API Completion | *lihat `git log`* | **430 passed** | Selesai |
+| 9 — REST API Completion | `e27c716` | **430 passed** | Selesai |
 
 ---
 
@@ -333,12 +333,9 @@ git checkout 394b308 && python -m pytest -o addopts="" -q   # 329 passed
 git checkout 847adaa && python -m pytest -o addopts="" -q   # 330 passed
 git checkout 670df4f && python -m pytest -o addopts="" -q   # 363 passed
 git checkout 51e482e && python -m pytest -o addopts="" -q   # 417 passed
+git checkout e27c716 && python -m pytest -o addopts="" -q   # 430 passed
 ```
 
-Phase 9 belum punya hash tetap di dokumen ini (hash baru diketahui setelah commit); temukan dengan:
-
-```bash
-git log --oneline --grep="phase 9"
-```
+Phase berikutnya: hash dicatat setelah commit phase tersebut dibuat, lalu diisi di sini pada koreksi dokumentasi berikutnya.
 
 Smoke server Phase 6 dan 7 memakai database terpisah (`DATABASE` diarahkan ke file temporer) sehingga database pengembang tidak tersentuh.
