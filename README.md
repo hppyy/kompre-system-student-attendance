@@ -15,7 +15,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 1 — Analysis and Planning | **Selesai, disetujui owner** |
 | 2 — Project Setup | **Selesai** — skeleton Flask, health check, test runner |
 | 3 — Database and Domain Models | **Selesai** — koneksi SQLite, skema, entity, test constraint |
-| 4–14 | Belum dimulai |
+| 4 — Repositories and Core Services | **Selesai** — repository, service absensi/rekap, error envelope |
+| 5–14 | Belum dimulai |
 
 ## Dokumen perencanaan
 
@@ -42,16 +43,25 @@ app/
 ├── config.py        konfigurasi + TestConfig
 ├── database.py      koneksi SQLite, FK pragma, init_db
 ├── schema.sql       DDL
-├── errors.py        ApiError + JSON error handler
+├── errors.py        ApiError + validasi input + JSON error handler
 ├── models/          dataclass entity
-├── repositories/    akses SQL
-├── services/        aturan bisnis
+├── repositories/    akses SQL (classes, students, attendance)
+├── services/        aturan bisnis (absensi, rekap/laporan)
 ├── routes/          blueprint halaman + API
 ├── templates/
 └── static/
 tests/
 docs/
 ```
+
+## Lapisan
+
+- **routes** — hanya parse request, panggil service, format response.
+- **services** — seluruh aturan bisnis: status, duplikat, kecocokan kelas, rentang tanggal, persentase.
+- **repositories** — seluruh SQL, termasuk query agregat rekap.
+- **models** — dataclass entity tanpa query maupun validasi.
+
+Konfigurasi agent OpenCode (`.opencode/`) bersifat lokal dan tidak di-commit ke repository.
 
 ## Menjalankan (setelah Phase 2)
 
