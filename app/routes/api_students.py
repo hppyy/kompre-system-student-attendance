@@ -3,7 +3,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.database import get_db
-from app.errors import json_body
+from app.errors import json_body, query_flag
 from app.services.student_service import StudentService
 
 bp = Blueprint("api_students", __name__, url_prefix="/api/students")
@@ -13,17 +13,13 @@ def service() -> StudentService:
     return StudentService(get_db())
 
 
-def _query_flag(name: str) -> bool:
-    return request.args.get(name, "").strip().lower() in ("1", "true", "yes")
-
-
 @bp.get("")
 def list_students():
     return jsonify(
         service().list(
             class_id=request.args.get("class_id"),
             search=request.args.get("q"),
-            include_inactive=_query_flag("include_inactive"),
+            include_inactive=query_flag("include_inactive"),
         )
     )
 

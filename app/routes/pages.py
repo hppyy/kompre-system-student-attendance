@@ -5,17 +5,13 @@ from datetime import date
 from flask import Blueprint, render_template, request
 
 from app.database import get_db
-from app.errors import ApiError
+from app.errors import ApiError, query_flag
 from app.services.attendance_service import AttendanceService
 from app.services.class_service import ClassService
 from app.services.report_service import ReportService
 from app.services.student_service import StudentService
 
 bp = Blueprint("pages", __name__)
-
-
-def _flag(name: str) -> bool:
-    return request.args.get(name, "").strip().lower() in ("1", "true", "yes")
 
 
 # ----------------------------------------------------------------------
@@ -60,7 +56,7 @@ def classes_list():
     connection = get_db()
     classes = ClassService(connection).list(
         search=request.args.get("q"),
-        include_inactive=_flag("include_inactive"),
+        include_inactive=query_flag("include_inactive"),
     )
 
     return render_template(
@@ -69,7 +65,7 @@ def classes_list():
         active="classes",
         classes=classes,
         search=request.args.get("q", ""),
-        include_inactive=_flag("include_inactive"),
+        include_inactive=query_flag("include_inactive"),
     )
 
 
@@ -106,12 +102,12 @@ def students_list():
         students=student_service.list(
             class_id=request.args.get("class_id") or None,
             search=request.args.get("q"),
-            include_inactive=_flag("include_inactive"),
+            include_inactive=query_flag("include_inactive"),
         ),
         classes=class_service.list(include_inactive=True),
         search=request.args.get("q", ""),
         selected_class=request.args.get("class_id", ""),
-        include_inactive=_flag("include_inactive"),
+        include_inactive=query_flag("include_inactive"),
     )
 
 

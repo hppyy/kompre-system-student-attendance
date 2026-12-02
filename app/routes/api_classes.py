@@ -3,7 +3,7 @@
 from flask import Blueprint, jsonify, request
 
 from app.database import get_db
-from app.errors import json_body
+from app.errors import json_body, query_flag
 from app.services.class_service import ClassService
 
 bp = Blueprint("api_classes", __name__, url_prefix="/api/classes")
@@ -13,17 +13,12 @@ def service() -> ClassService:
     return ClassService(get_db())
 
 
-def _query_flag(name: str) -> bool:
-    """Membaca query string boolean; default false."""
-    return request.args.get(name, "").strip().lower() in ("1", "true", "yes")
-
-
 @bp.get("")
 def list_classes():
     return jsonify(
         service().list(
             search=request.args.get("q"),
-            include_inactive=_query_flag("include_inactive"),
+            include_inactive=query_flag("include_inactive"),
         )
     )
 

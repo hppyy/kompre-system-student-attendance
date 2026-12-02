@@ -1,6 +1,6 @@
 # Implementation Notes — Keputusan yang Berubah Setelah Phase 1
 
-Dokumen ini mencatat **deviasi nyata** dari `docs/phase-1-design.md` dan `docs/api-specification.md` yang terjadi saat implementasi Phase 2-8. Tujuannya agar pembaca tidak membandingkan kode dengan dokumen yang sudah usang, dan agar setiap perubahan punya alasan yang bisa dipertanggungjawabkan saat presentasi.
+Dokumen ini mencatat **deviasi nyata** dari `docs/phase-1-design.md` dan `docs/api-specification.md` yang terjadi saat implementasi Phase 2-9. Tujuannya agar pembaca tidak membandingkan kode dengan dokumen yang sudah usang, dan agar setiap perubahan punya alasan yang bisa dipertanggungjawabkan saat presentasi.
 
 Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti test**, dan **dampak**.
 
@@ -107,10 +107,10 @@ Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti t
 | | |
 |---|---|
 | **Kontrak awal** | `api-specification.md` hanya menyebut `class_id`/`student_id`/`date` sebagai query opsional; tidak ada aturan untuk nilai kosong. |
-| **Kenyataan sekarang** | `report_service._blank_to_none()` mengubah `""` menjadi `None` di `resolve_range()`, `resolve_period()`, dan filter id. `?class_id=` berarti semua kelas, `?date=` berarti hari ini. |
-| **Alasan** | Form HTML selalu mengirim field kosong: `<option value="">Semua kelas</option>` menghasilkan `?class_id=`, bukan parameter yang hilang. Tanpa normalisasi, `?class_id=` akan diperlakukan sebagai filter id tak valid, dan `?date=` (string kosong, bukan `None`) gagal dengan "harus berformat" padahal pengguna tidak mengisinya. |
-| **Bukti** | `tests/test_report_service.py` (`treats_blank_*`), `tests/test_api_recap_report.py::test_recap_empty_class_filter_is_ignored`, `tests/test_pages_recap_report.py::test_recap_page_ignores_blank_class_filter` |
-| **Dampak** | String kosong dan parameter yang tidak dikirim berperilaku sama di seluruh rekap/laporan. Tanggal wajib yang kosong tetap 400 `invalid_range` (pesan "wajib"), bukan 400 format. |
+| **Kenyataan sekarang** | `errors.blank_to_none()` mengubah `""` menjadi `None` di seluruh endpoint baca: `resolve_range()`, `resolve_period()`, filter id rekap/laporan, `list_records()`, `StudentService.list()`, dan `dashboard()`. `?class_id=` berarti semua kelas, `?date=` berarti hari ini. |
+| **Alasan** | Form HTML selalu mengirim field kosong: `<option value="">Semua kelas</option>` menghasilkan `?class_id=`, bukan parameter yang hilang. Tanpa normalisasi, `?class_id=` akan diperlakukan sebagai filter id tak valid, dan `?date=` (string kosong, bukan `None`) gagal dengan "harus berformat" padahal pengguna tidak mengisinya. Aturan yang sama untuk semua endpoint baca mencegah klien menebak-nebak. |
+| **Bukti** | `tests/test_report_service.py` (`treats_blank_*`), `tests/test_api_contract.py` (filter kosong pada attendance, students, dashboard), `tests/test_api_recap_report.py::test_recap_empty_class_filter_is_ignored`, `tests/test_pages_recap_report.py::test_recap_page_ignores_blank_class_filter` |
+| **Dampak** | String kosong dan parameter yang tidak dikirim berperilaku sama di seluruh endpoint baca. Tanggal wajib yang kosong tetap 400 (pesan "wajib"), bukan 400 format. Filter id non-kosong yang bukan bilangan bulat tetap 400. |
 
 ---
 
@@ -126,6 +126,18 @@ Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti t
 
 ---
 
+## D23 - Riwayat absensi terurut kronologis, bukan `id`
+
+| | |
+|---|---|
+| **Kontrak awal** | `api-specification.md` §2: "Semua list mengembalikan array JSON terurut `id ASC`". |
+| **Kenyataan sekarang** | `AttendanceRepository.list()` memakai `ORDER BY attendance_date ASC, id ASC` sejak Phase 4. Endpoint list lain tetap `id ASC`. |
+| **Alasan** | Riwayat absensi dibaca per tanggal. Mengurutkan berdasarkan `id` membuat tanggal tampil acak begitu data dikoreksi atau diimpor tidak berurutan, dan halaman riwayat menampilkan urutan yang sama dengan API. Urutan kronologis adalah perilaku yang diinginkan, bukan kebetulan. |
+| **Bukti** | `tests/test_api_contract.py::test_attendance_list_orders_by_date_then_id` (record dibuat dengan tanggal terbalik; hasil tetap kronologis dan `id` tidak menaik) |
+| **Dampak** | Kontrak §2 diubah menjadi pengecualian eksplisit. Klien tidak boleh mengandalkan `id ASC` untuk riwayat absensi. |
+
+---
+
 ## Ringkasan untuk presenter
 
 Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepenuhnya, dan itu didokumentasikan.**
@@ -136,5 +148,6 @@ Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepe
 - D17 adalah penyesuaian **struktur test** terhadap kode nyata.
 - D18-D20 adalah konsekuensi **membangun dashboard**: endpoint ikut diselesaikan, aturan baca dibedakan dari aturan tulis, dan angka tidak boleh dihitung terpisah dari daftarnya.
 - D21-D22 adalah konsekuensi **membangun halaman rekap/laporan**: form HTML mengirim string kosong, dan filter dari URL tetap harus divalidasi.
+- D23 adalah temuan **audit Phase 9**: urutan kronologis riwayat absensi dipertahankan, dan kontrak yang keliru diperbaiki.
 
 Tidak ada perubahan yang dilakukan untuk "mempermudah test". Setiap entri di atas punya test yang menegakkan perilaku barunya.

@@ -20,7 +20,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 6 — Attendance Recording | **Selesai** — roster upsert, riwayat, halaman absensi |
 | 7 — Dashboard and Frontend Integration | **Selesai** — dashboard, daftar belum tercatat, navigasi & CSS responsif |
 | 8 — Recap and Period Reports | **Selesai** — rekap per siswa/kelas/status, laporan periode, halaman cetak |
-| 9–14 | Belum dimulai |
+| 9 — REST API Completion | **Selesai** — audit 18 endpoint, filter kosong, pesan error Indonesia, test kontrak |
+| 10–14 | Belum dimulai |
 
 ## Dokumentasi
 
@@ -28,12 +29,12 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 
 - `docs/phase-1-design.md` — requirement, keputusan desain, arsitektur, class design, ERD/DDL, aturan bisnis, page map.
 - `docs/api-specification.md` — kontrak endpoint, error envelope, tabel validasi, contoh response.
-- `docs/test-plan.md` — rencana test awal, realisasi per Phase 8, fixture, dan defect yang paling mungkin lolos.
+- `docs/test-plan.md` — rencana test awal, realisasi per Phase 9, fixture, dan defect yang paling mungkin lolos.
 
 **Pelaksanaan:**
 
 - `docs/phase-log.md` — jejak per phase: yang dibangun, file, perintah verifikasi, hasil test nyata, deviasi.
-- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D22), lengkap dengan alasan dan bukti test.
+- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D23), lengkap dengan alasan dan bukti test.
 
 `docs/PANDUAN-PRESENTASI.md` akan ditulis utuh pada Phase 13, setelah fitur, Docker, dan audit selesai — agar tidak memuat klaim yang belum terverifikasi.
 
@@ -84,6 +85,25 @@ docs/
 | `/report` | laporan periode mingguan/bulanan/kustom, tabel per kelas, siap dicetak |
 
 Form memakai `fetch()` ke REST API sehingga validasi hanya ada di service.
+
+## REST API
+
+**18 endpoint** berprefix `/api`: kelas (5), siswa (5), absensi (7, tanpa DELETE), dashboard (1). Kontrak lengkap ada di `docs/api-specification.md`.
+
+Semua error memakai envelope yang sama; `code` berbahasa Inggris agar stabil untuk klien, `message` berbahasa Indonesia:
+
+```json
+{ "error": { "code": "not_found", "message": "Alamat yang diminta tidak ditemukan." } }
+```
+
+Aturan yang berlaku di seluruh endpoint:
+
+- Body wajib `Content-Type: application/json` → selain itu **415**; JSON rusak → **400**.
+- Update parsial: field yang tidak dikirim tidak berubah, `{}` valid, dan `null` mengosongkan field nullable.
+- Filter query kosong (`?class_id=`) berarti "tidak difilter", bukan nilai kosong yang error.
+- Id path dimulai dari 1; id `0` → **400**, segmen non-numerik → **404**.
+- List tanpa pagination; riwayat absensi terurut kronologis (`attendance_date`, lalu `id`).
+- Koreksi absensi memakai PUT; `DELETE /api/attendance/<id>` sengaja tidak disediakan (**405**).
 
 ## Rekap dan laporan periode
 
@@ -161,7 +181,7 @@ Konfigurasi dibaca dari environment variable; salin `.env.example` menjadi `.env
 python -m pytest
 ```
 
-Per akhir Phase 8: **417 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
+Per akhir Phase 9: **430 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
 
 ## Limitasi yang diterima
 

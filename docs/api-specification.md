@@ -42,6 +42,8 @@ Semua error `/api` memakai bentuk yang sama:
 
 Catatan: **tidak ada** kode `invalid_date` tersendiri. Tanggal yang salah format atau mustahil (mis. `2026-02-30`) dilaporkan sebagai `validation_error` dengan `fields` menunjuk `start_date`/`end_date`/`attendance_date`.
 
+Pesan `message` untuk error bawaan Flask (404, 405, 413, 415) juga berbahasa Indonesia dan tidak memuat detail internal. Contoh: `"Alamat yang diminta tidak ditemukan."`, `"Method tidak didukung untuk alamat ini."`.
+
 ## 2. Tabel validasi
 
 | Field | Aturan | Error |
@@ -59,9 +61,18 @@ Catatan: **tidak ada** kode `invalid_date` tersendiri. Tanggal yang salah format
 | `start_date`/`end_date` | wajib berpasangan, `start_date <= end_date` | 400 `invalid_range` |
 | `period` | `weekly` / `monthly` / `custom` | 400 `validation_error` |
 
-Semantik **PUT**: update parsial. Field yang tidak dikirim tidak berubah; mengirim `null` mengosongkan field nullable (`nis`, `notes`, `gender`).
+Semantik **PUT**: update parsial. Field yang tidak dikirim tidak berubah; mengirim `null` mengosongkan field nullable (`nis`, `notes`, `gender`). Body `{}` valid dan tidak mengubah apa pun (tetap **200**).
 
-Semua list mengembalikan **array JSON** terurut `id ASC`, tanpa pagination.
+Aturan query string untuk seluruh endpoint baca:
+
+- Nilai kosong (`?class_id=`, `?date=`) dianggap **tidak dikirim**, bukan filter kosong. Ini agar form HTML dengan opsi "Semua …" berperilaku benar.
+- `include_inactive` bernilai `true`/`1`/`yes` (case-insensitive) → sertakan nonaktif; nilai lain atau kosong → `false`. Filter ini opsional, jadi nilai tak dikenal tidak menghasilkan 400.
+- Filter id (`class_id`, `student_id`) yang bukan bilangan bulat positif → **400** `validation_error`. Id yang valid tetapi tidak ada datanya → **200** dengan hasil kosong.
+- Body dengan `Content-Type: application/json` tetapi JSON rusak → **400** `validation_error`; `Content-Type` selain JSON → **415**.
+
+Id pada path memakai konverter `int:` dan dimulai dari 1. Id `0` pada path → **400** `validation_error`; segmen non-numerik (mis. `/api/classes/abc`) tidak cocok dengan route → **404** `not_found`.
+
+Semua endpoint yang mengembalikan array JSON di level atas terurut `id ASC` tanpa pagination, **kecuali** riwayat absensi (`GET /api/attendance`) yang terurut `attendance_date ASC, id ASC` agar kronologis.
 
 ## 3. Classes
 
@@ -93,9 +104,11 @@ Semua field opsional. → **200** objek kelas terbaru.
 ### `DELETE /api/classes/<int:id>`
 | Kondisi | Response |
 |---|---|
-| masih ada siswa terdaftar | **409** `class_not_empty` |
+| masih ada siswa **aktif** | **409** `class_not_empty` |
 | ada histori absensi | **200** `{ "id": 1, "deactivated": true }` |
-| tidak ada siswa & histori | **200** `{ "id": 1, "deleted": true }` |
+| tidak ada siswa aktif & histori | **200** `{ "id": 1, "deleted": true }` |
+
+Kelas yang hanya berisi siswa nonaktif tidak dianggap "terisi" (D14).
 
 ## 4. Students
 
@@ -260,15 +273,29 @@ Query: `date` (default hari ini) **atau** `start_date` + `end_date`.
 ```json
 {
   "date": "2026-12-02",
+  "start_date": "2026-12-02",
+  "end_date": "2026-12-02",
   "classes": { "total": 4, "active": 4 },
   "students": { "total": 96, "active": 94 },
   "attendance": { "hadir": 80, "izin": 5, "sakit": 3, "alpa": 2,
                   "recorded": 90, "unrecorded": 4 },
+  "unrecorded_students": [
+    { "id": 15, "nis": "2026010", "full_name": "Budi Santoso", "gender": "L",
+      "class_id": 3, "class_name": "VII-A", "is_active": true,
+      "created_at": "2026-12-02T10:00:00Z", "updated_at": "2026-12-02T10:00:00Z" }
+  ],
   "percentage": { "hadir": 88.89, "izin": 5.56, "sakit": 3.33, "alpa": 2.22 }
 }
 ```
 
-`unrecorded = students.active − attendance.recorded` untuk tanggal terpilih (tidak pernah negatif).
+Aturan:
+
+- Mode satu hari: `date` berisi tanggal terpilih; `start_date` dan `end_date` sama dengan `date`.
+- Mode rentang: `date` bernilai `null`, `unrecorded` bernilai `null`, dan `unrecorded_students` bernilai `[]`, karena "belum tercatat" tidak punya satu acuan hari.
+- `unrecorded` adalah `len(unrecorded_students)`, bukan `students.active - recorded`. Daftar berasal dari satu query `NOT EXISTS` sehingga angka dan daftar tidak mungkin berbeda (D20).
+- `unrecorded_students` hanya berisi siswa aktif, terurut `class_name`, lalu `full_name`.
+- Mengirim `date` bersama `start_date`/`end_date` → **400** `validation_error`.
+- Tanggal masa depan boleh dibaca (hasilnya nol), berbeda dari pencatatan absensi yang menolaknya (D19).
 
 ## 9. Contoh pemakaian
 

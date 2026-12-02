@@ -1,4 +1,4 @@
-# Phase Log — Catatan Pelaksanaan Phase 1–8
+# Phase Log — Catatan Pelaksanaan Phase 1–9
 
 Dokumen ini adalah jejak pelaksanaan yang bisa diverifikasi, bukan narasi. Setiap phase mencatat: apa yang dibangun, file yang berubah, perintah verifikasi, hasil test nyata, dan deviasi dari rencana.
 
@@ -26,6 +26,7 @@ python -m pytest -o addopts="" -q
 | — Dokumentasi D13–D17 + test D14 | `847adaa` | **330 passed** | Selesai |
 | 7 — Dashboard and Frontend Integration | `670df4f` | **363 passed** | Selesai |
 | 8 — Recap and Period Reports | `51e482e` | **417 passed** | Selesai |
+| 9 — REST API Completion | *lihat `git log`* | **430 passed** | Selesai |
 
 ---
 
@@ -249,13 +250,67 @@ Tidak ada `Traceback` di log server.
 
 ---
 
-## Yang belum ada di akhir Phase 8
+## Phase 9 — REST API Completion
+
+**Sifat phase ini:** audit, bukan penambahan fitur. Kedelapan belas endpoint `/api` sudah ada sejak Phase 5–8; yang diperiksa adalah kesesuaian route, method, bentuk JSON, status code, filter, dan envelope error terhadap `docs/api-specification.md`.
+
+**Cara audit:** memetakan `app.url_map` (18 endpoint `/api`, 8 halaman, `/health`) dan membandingkannya dengan daftar endpoint di spesifikasi, lalu menulis test kontrak yang **gagal** untuk setiap selisih sebelum memperbaiki kode. Tidak ada endpoint yang hilang; yang ditemukan adalah perilaku yang tidak sesuai kontrak.
+
+**Celah nyata yang ditemukan dan ditutup:**
+
+1. **Pesan error HTTP berbahasa Inggris.** `errors._handle_http_error()` memakai `error.description` bawaan Werkzeug (`"The requested URL was not found on the server..."`), padahal §1 menyatakan `message` berbahasa Indonesia. Sekarang 400/404/405/413/415 dipetakan ke pesan Indonesia lewat `_HTTP_MESSAGES`.
+2. **Filter kosong ditolak.** `GET /api/attendance?date=` → 400 "wajib diisi", `?class_id=` → 400, dan `?date=&start_date=...` memicu konflik "date + rentang" palsu. Hal yang sama terjadi pada `GET /api/students?class_id=` dan `GET /api/dashboard?date=`. `blank_to_none()` dipindahkan dari `report_service` ke `errors.py` dan dipakai semua endpoint baca.
+3. **Parser `include_inactive` terduplikasi tiga kali** (`api_classes`, `api_students`, `pages`). Diganti satu `errors.query_flag()`; nilainya tetap lenient (selain true/1/yes → false) dan sekarang terdokumentasi.
+4. **Urutan riwayat menyimpang dari §2.** Spec mengklaim semua list `id ASC`; `AttendanceRepository.list()` memakai `attendance_date ASC, id ASC`. Perilaku kronologis dipertahankan dan kontrak diperbaiki (D23), bukan sebaliknya.
+5. **§8 bertentangan dengan D20.** Spec masih menulis `unrecorded = students.active − recorded`; kode memakai `len(unrecorded_students)`. Spec disamakan dengan implementasi.
+6. **Field dashboard yang belum terdokumentasi.** `start_date`, `end_date`, `unrecorded_students`, dan perilaku mode rentang (`date` null, `unrecorded` null) sekarang tercantum. §3 juga diperbaiki: `class_not_empty` hanya menghitung siswa **aktif** (D14).
+
+**File:**
+- `app/errors.py` — `blank_to_none()`, `query_flag()`, `_HTTP_MESSAGES`
+- `app/services/report_service.py` — memakai `blank_to_none()` bersama; normalisasi `dashboard()`
+- `app/services/attendance_service.py` — normalisasi enam filter `list_records()`
+- `app/services/student_service.py` — normalisasi filter `class_id`
+- `app/routes/api_classes.py`, `app/routes/api_students.py`, `app/routes/pages.py` — memakai `query_flag()`
+- `docs/api-specification.md`, `docs/implementation-notes.md` (D21 diperluas, D23 baru), `docs/test-plan.md`
+- `tests/test_api_contract.py` (11), `tests/test_error_handlers.py` (+2)
+
+**Verifikasi:** **430 passed** (48,45 s). Rincian kenaikan: 417 → +11 kontrak API → +2 pesan error.
+
+**Smoke server sungguhan** (port 5081, database temporer):
+
+```
+blank filters: 200 | rows: 2 | order: ['2026-11-02', '2026-11-03']
+blank date + range: 200 | rows: 2
+blank student filter: 200 | rows: 1
+dashboard blank date: 200 | date: 2026-12-02
+dashboard blank date + range: 200 | date: None | unrecorded: None | list: []
+delete attendance: 405 | code: method_not_allowed | message: Method tidak didukung untuk alamat ini.
+patch class: 405 | code: method_not_allowed
+unknown route: 404 | code: not_found | message: Alamat yang diminta tidak ditemukan.
+broken JSON: 400 | code: validation_error
+PUT empty body: 200 | class_name: VII-A
+path id 0: 400 | code: validation_error
+path id abc: 404 | code: not_found
+oversized body: 413 | code: payload_too_large
+report still works: 200 | recorded: 2
+recap still works: 200 | total: 2
+page /classes: 200 | includes class: True
+```
+
+Tidak ada `Traceback` di log server.
+
+**Batas yang disengaja:** endpoint `DELETE /api/attendance/<id>` tetap tidak ada (405, bukan 404 karena rule `/<int:attendance_id>` cocok untuk method lain); verifikasi error 500 dengan `TESTING=False` dikerjakan di Phase 10. Id path `0` menghasilkan 400, bukan 404 — didokumentasikan dan diuji.
+
+**Deviasi:** D23 (riwayat absensi terurut kronologis, kontrak §2 diperbaiki).
+
+---
+
+## Yang belum ada di akhir Phase 9
 
 Disebutkan eksplisit agar tidak diklaim selesai:
 
 | Belum ada | Dijadwalkan |
 |---|---|
-| Audit konsistensi seluruh kontrak API | Phase 9 |
 | Verifikasi error 500 dengan `TESTING=False` | Phase 10 |
 | Audit keamanan input | Phase 10 |
 | Uji independen alur kerja oleh QA | Phase 11 |
@@ -280,6 +335,10 @@ git checkout 670df4f && python -m pytest -o addopts="" -q   # 363 passed
 git checkout 51e482e && python -m pytest -o addopts="" -q   # 417 passed
 ```
 
-Phase 8 dan seterusnya: hash dicatat setelah commit phase tersebut dibuat; lihat tabel ringkasan di atas.
+Phase 9 belum punya hash tetap di dokumen ini (hash baru diketahui setelah commit); temukan dengan:
+
+```bash
+git log --oneline --grep="phase 9"
+```
 
 Smoke server Phase 6 dan 7 memakai database terpisah (`DATABASE` diarahkan ke file temporer) sehingga database pengembang tidak tersentuh.

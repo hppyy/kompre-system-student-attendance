@@ -11,6 +11,7 @@ from app.errors import (
     as_gender,
     as_int,
     as_text,
+    blank_to_none,
     not_found,
     validation_error,
 )
@@ -92,6 +93,7 @@ class StudentService:
         search: str | None = None,
         include_inactive: bool = False,
     ) -> list[dict[str, Any]]:
+        class_id = blank_to_none(class_id)
         parsed_class_id = (
             as_int(class_id, field="class_id", label="Kelas")
             if class_id is not None

@@ -57,6 +57,18 @@ def test_method_not_allowed_returns_json(api_app):
     assert response.get_json()["error"]["code"] == "method_not_allowed"
 
 
+def test_http_404_message_is_indonesian(api_app):
+    body = api_app.test_client().get("/api/tidak-ada").get_json()
+
+    assert body["error"]["message"] == "Alamat yang diminta tidak ditemukan."
+
+
+def test_http_405_message_is_indonesian(api_app):
+    body = api_app.test_client().post("/api/_ping").get_json()
+
+    assert body["error"]["message"] == "Method tidak didukung untuk alamat ini."
+
+
 def test_non_api_404_stays_html(api_app):
     response = api_app.test_client().get("/halaman-tidak-ada")
 

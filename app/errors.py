@@ -234,6 +234,23 @@ def as_notes(value: Any) -> str | None:
     )
 
 
+def blank_to_none(value: Any) -> Any:
+    """Query string kosong (``?class_id=``) berarti "tidak difilter"."""
+    if isinstance(value, str) and value.strip() == "":
+        return None
+    return value
+
+
+def query_flag(name: str) -> bool:
+    """Membaca flag boolean dari query string; default ``False``.
+
+    Nilai yang tidak dikenal diperlakukan sebagai ``False`` karena filter
+    ini opsional: parameter yang tidak dikenali tidak boleh membuat
+    seluruh halaman gagal.
+    """
+    return request.args.get(name, "").strip().lower() in ("1", "true", "yes")
+
+
 def as_payload(payload: Any) -> dict[str, Any]:
     """Memastikan body request berupa objek JSON."""
     if not isinstance(payload, dict):
@@ -269,6 +286,15 @@ _HTTP_CODES = {
     415: "unsupported_media_type",
 }
 
+#: Pesan Indonesia untuk error HTTP bawaan Flask/Werkzeug.
+_HTTP_MESSAGES = {
+    400: "Permintaan tidak valid.",
+    404: "Alamat yang diminta tidak ditemukan.",
+    405: "Method tidak didukung untuk alamat ini.",
+    413: "Body request melebihi batas ukuran.",
+    415: "Body request harus berformat application/json.",
+}
+
 
 def register_error_handlers(app) -> None:
     """Mendaftarkan handler error JSON untuk jalur ``/api``.
@@ -291,7 +317,9 @@ def register_error_handlers(app) -> None:
                 {
                     "error": {
                         "code": _HTTP_CODES.get(error.code, "http_error"),
-                        "message": error.description,
+                        "message": _HTTP_MESSAGES.get(
+                            error.code, "Terjadi kesalahan pada permintaan."
+                        ),
                     }
                 }
             ),

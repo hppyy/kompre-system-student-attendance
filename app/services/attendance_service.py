@@ -17,6 +17,7 @@ from app.errors import (
     as_iso_date,
     as_notes,
     as_status,
+    blank_to_none,
     validation_error,
 )
 from app.repositories.attendance import AttendanceRepository
@@ -261,6 +262,13 @@ class AttendanceService:
         end_date: Any = None,
     ) -> list[dict[str, Any]]:
         """Riwayat absensi terfilter untuk API dan halaman."""
+        date = blank_to_none(date)
+        class_id = blank_to_none(class_id)
+        student_id = blank_to_none(student_id)
+        status = blank_to_none(status)
+        start_date = blank_to_none(start_date)
+        end_date = blank_to_none(end_date)
+
         if date is not None and (start_date is not None or end_date is not None):
             raise validation_error(
                 "date",
