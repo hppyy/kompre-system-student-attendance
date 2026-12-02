@@ -1,4 +1,4 @@
-# Phase Log — Catatan Pelaksanaan Phase 1–12
+# Phase Log — Catatan Pelaksanaan Phase 1–13
 
 Dokumen ini adalah jejak pelaksanaan yang bisa diverifikasi, bukan narasi. Setiap phase mencatat: apa yang dibangun, file yang berubah, perintah verifikasi, hasil test nyata, dan deviasi dari rencana.
 
@@ -30,6 +30,7 @@ python -m pytest -o addopts="" -q
 | 10 — Error Handling and Security Basics | `b7fe74b` | **454 passed** | Selesai |
 | 11 — Automated Testing and QA | `316f65f` | **454 passed** (QA live 168/168) | Selesai |
 | 12 — Docker | `9ef9b73` | **454 passed** (build + smoke container) | Selesai |
+| 13 — Git, Documentation, and Presentation | *lihat `git log`* | **454 passed** (dokumentasi + audit Git) | Selesai |
 
 ---
 
@@ -410,15 +411,36 @@ Cakupan: kelas, siswa, absensi, bulk upsert, filter/urutan, dashboard, rekap, la
 
 ---
 
-## Yang belum ada di akhir Phase 12
+## Phase 13 — Git, Documentation, and Presentation
+
+**Dokumen baru:**
+
+- `docs/architecture.md` — arsitektur aktual: layer, komponen, alur request, transaksi, keamanan, runtime, limitasi.
+- `docs/database.md` — DDL aktual, data dictionary, constraint, invariant, kebijakan hapus, backup/persistensi.
+- `docs/PANDUAN-PRESENTASI.md` — naskah, demo langkah demi langkah, Q&A, bukti test, fallback, checklist.
+
+**Dokumen diperbarui:** README (status, daftar dokumen, struktur proyek), `docs/test-plan.md` (status realisasi), `docs/phase-log.md`.
+
+**Verifikasi:**
+
+- Suite penuh dijalankan ulang: **454 passed** dalam **49,25 s** (24 file). Dokumen tidak mengubah kode aplikasi.
+- Semua link Markdown lokal di `docs/` dan README diperiksa; tidak ada tautan rusak.
+- Audit Git: **77 file terlacak sebelum 3 dokumen baru**; tidak ada `.env`, database, log, `__pycache__`, `.venv`, atau `.opencode/` yang terlacak. `git check-ignore` membuktikan `instance/attendance.db`, `.env`, `.opencode/agents/...`, dan `__pycache__` diabaikan.
+- Pencarian string mirip secret pada file terlacak tidak menemukan password/token/API key; hanya placeholder di `.env.example` dan nilai development/test.
+- Working tree di akhir Phase 12 bersih; pada Phase 13 hanya ada perubahan dokumentasi (tidak ada kode aplikasi yang diubah). Commit hash dicatat setelah push.
+
+**Deviasi:** tidak ada. Dokumentasi mengikuti kode aktual, bukan menyesuaikan kode agar cocok dengan desain lama.
+
+---
+
+## Yang belum ada di akhir Phase 13
 
 Disebutkan eksplisit agar tidak diklaim selesai:
 
 | Belum ada | Dijadwalkan |
 |---|---|
-| `docs/architecture.md`, `docs/database.md` | Phase 13 |
-| `docs/PANDUAN-PRESENTASI.md` (pilihan B: ditulis utuh di akhir) | Phase 13 |
 | Audit independen Phase 14 | Phase 14 |
+| Perbaikan temuan audit (bila ada) | Phase 14 |
 
 ---
 
@@ -444,3 +466,5 @@ QA black-box Phase 11 memakai harness temporer dengan database terpisah; lihat `
 Smoke Docker Phase 12 tidak mengubah angka test: image dibangun dengan `docker build -t student-attendance-system .`, lalu container dijalankan dengan named volume `attendance_data:/app/instance` seperti di README. Verifikasi persistensi memakai restart dan penggantian container; container/volume uji dihapus setelahnya.
 
 Smoke server Phase 6 dan 7 memakai database terpisah (`DATABASE` diarahkan ke file temporer) sehingga database pengembang tidak tersentuh.
+
+Phase 13 hanya menambah/memperbarui dokumentasi. Suite dijalankan ulang pada working tree: **454 passed** dalam **49,25 s**; tidak ada perubahan angka test.

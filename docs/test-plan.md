@@ -4,9 +4,9 @@ Stack: pytest + Flask test client + SQLite sementara (temporary database). Semua
 
 Rencana awal (Phase 1): **74 test** dalam 11 file.
 
-Realisasi per akhir Phase 12: **454 test** dalam **24 file** - seluruhnya lulus, ditambah **QA black-box 168/168** pada server asli dan **smoke container Docker** (bukan bagian dari pytest; lihat `docs/qa-report-phase-11.md` dan `docs/phase-log.md`). Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
+Realisasi per akhir Phase 13: **454 test** dalam **24 file** - seluruhnya lulus, ditambah **QA black-box 168/168** pada server asli dan **smoke container Docker** (bukan bagian dari pytest; lihat `docs/qa-report-phase-11.md` dan `docs/phase-log.md`). Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
 
-> Angka di bawah adalah kondisi per akhir Phase 12, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2-12 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
+> Angka di bawah adalah kondisi per akhir Phase 13, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2-13 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
 
 ---
 
@@ -87,7 +87,7 @@ FK diuji lewat `raw_connection`: tanpa `PRAGMA foreign_keys=ON` per koneksi, sem
 
 Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file dan jumlah yang benar-benar ada.
 
-| Lapisan | Rencana (Phase 1) | Realisasi (Phase 10) | Fokus | Jumlah |
+| Lapisan | Rencana (Phase 1) | Realisasi (Phase 13) | Fokus | Jumlah |
 |---|---|---|---|---|
 | Setup | `test_health.py` | `test_health.py` | app factory, health check | 2 |
 | DB | — | `test_database.py` | koneksi, FK pragma per koneksi, `init_db` idempoten | 7 |
@@ -114,7 +114,7 @@ Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file 
 | Keamanan | — | `test_security.py` | SQL injection pada search/filter/nama, mass assignment, escaping HTML | 10 |
 | Keamanan | — | `test_config.py` | parsing `FLASK_DEBUG`, default mati | 10 |
 
-Total realisasi per Phase 12: **454 test, 24 file, semuanya lulus.**
+Total realisasi per Phase 13: **454 test, 24 file, semuanya lulus.**
 
 Tidak ada item test otomatis yang tersisa. Docker diverifikasi terpisah pada Phase 12 (build, healthcheck, smoke HTTP, persistensi volume); detail ada di `docs/phase-log.md`.
 

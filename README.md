@@ -24,15 +24,18 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 10 — Error Handling and Security Basics | **Selesai** — handler 500, audit SQL/input, escaping, debug mati default |
 | 11 — Automated Testing and QA | **Selesai** — 454 test lulus, QA black-box 168/168, temuan dokumentasi diperbaiki |
 | 12 — Docker | **Selesai** — image non-root, healthcheck, volume SQLite, build & smoke terverifikasi |
-| 13–14 | Belum dimulai |
+| 13 — Git, Documentation, and Presentation | **Selesai** — arsitektur/database/panduan presentasi, audit Git |
+| 14 — Final Audit and Handover | Belum dimulai |
 
 ## Dokumentasi
 
 **Perencanaan (Phase 1):**
 
 - `docs/phase-1-design.md` — requirement, keputusan desain, arsitektur, class design, ERD/DDL, aturan bisnis, page map.
+- `docs/architecture.md` — arsitektur aktual: layer, komponen, alur request, transaksi, keamanan, runtime, limitasi.
+- `docs/database.md` — skema aktual, data dictionary, constraint, invariant, kebijakan hapus, backup/persistensi.
 - `docs/api-specification.md` — kontrak endpoint, error envelope, tabel validasi, contoh response.
-- `docs/test-plan.md` - rencana test awal, realisasi per Phase 12, fixture, dan defect yang paling mungkin lolos.
+- `docs/test-plan.md` - rencana test awal, realisasi per Phase 13, fixture, dan defect yang paling mungkin lolos.
 
 **Pelaksanaan:**
 
@@ -40,7 +43,9 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 - `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D25), lengkap dengan alasan dan bukti test.
 - `docs/qa-report-phase-11.md` — metode, cakupan, hasil (168/168), batas, dan temuan QA black-box.
 
-`docs/PANDUAN-PRESENTASI.md` akan ditulis utuh pada Phase 13, setelah fitur, Docker, dan audit selesai — agar tidak memuat klaim yang belum terverifikasi.
+**Presentasi:**
+
+- `docs/PANDUAN-PRESENTASI.md` — naskah, demo langkah demi langkah, Q&A, bukti test, fallback, dan checklist.
 
 Dokumen perencanaan dipertahankan sebagai catatan sejarah. Bila berbeda dengan kode, `implementation-notes.md` adalah rujukan yang berlaku.
 
@@ -55,7 +60,7 @@ Dokumen perencanaan dipertahankan sebagai catatan sejarah. Bila berbeda dengan k
 - Soft deactivate + `ON DELETE RESTRICT`; hard delete hanya bila tanpa histori.
 - Tanpa autentikasi (aplikasi operator tunggal) — limitasi yang diterima.
 
-## Struktur proyek (target)
+## Struktur proyek
 
 ```text
 app/
@@ -70,8 +75,10 @@ app/
 ├── routes/          blueprint halaman + API
 ├── templates/       layout dan halaman (dashboard, kelas, siswa, absensi, rekap, laporan)
 └── static/          CSS (termasuk aturan cetak) dan JavaScript
-tests/
-docs/
+tests/               suite pytest (24 file)
+docs/                desain, arsitektur, database, API, test, QA, panduan presentasi
+Dockerfile
+.dockerignore
 ```
 
 ## Halaman yang tersedia
@@ -234,7 +241,7 @@ Health check: <http://127.0.0.1:5000/health>. Container memakai healthcheck inte
 python -m pytest
 ```
 
-Per akhir Phase 12: **454 test, semuanya lulus**, ditambah QA black-box **168/168** pada server asli dan smoke container Docker (lihat `docs/qa-report-phase-11.md` dan `docs/phase-log.md`). Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
+Per akhir Phase 13: **454 test, semuanya lulus**, ditambah QA black-box **168/168** pada server asli dan smoke container Docker (lihat `docs/qa-report-phase-11.md` dan `docs/phase-log.md`). Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` - tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
 
 ## Limitasi yang diterima
 
