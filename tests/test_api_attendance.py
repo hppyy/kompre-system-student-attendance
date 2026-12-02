@@ -270,6 +270,13 @@ def test_update_unknown_returns_404(client):
     assert response.status_code == 404
 
 
+def test_update_oversized_id_returns_400(client):
+    response = client.put("/api/attendance/" + "9" * 30, json={})
+
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "validation_error"
+
+
 # ---------------------------------------------------------------- hapus
 
 

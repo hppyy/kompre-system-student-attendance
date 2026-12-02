@@ -6,107 +6,148 @@
 {% endif %}
 
 <form class="toolbar" method="get" action="{{ url_for('pages.recap') }}">
-  <label class="field">
-    <span>Mulai</span>
-    <input type="date" name="start_date" value="{{ filters.start_date }}" required>
-  </label>
-  <label class="field">
-    <span>Selesai</span>
-    <input type="date" name="end_date" value="{{ filters.end_date }}" required>
-  </label>
-
-  <select name="class_id">
-    <option value="">Semua kelas</option>
-    {% for item in classes %}
-    <option value="{{ item.id }}" {{ 'selected' if filters.class_id == item.id|string else '' }}>
-      {{ item.class_name }}
-    </option>
-    {% endfor %}
-  </select>
-
-  <select name="student_id">
-    <option value="">Semua siswa</option>
-    {% for item in students %}
-    <option value="{{ item.id }}" {{ 'selected' if filters.student_id == item.id|string else '' }}>
-      {{ item.full_name }}{% if item.nis %} — {{ item.nis }}{% endif %}
-    </option>
-    {% endfor %}
-  </select>
-
-  <button type="submit">Terapkan</button>
+  <div class="toolbar-heading">
+    <p class="eyebrow">Rentang rekap</p>
+    <p class="toolbar-hint">Kedua batas tanggal ikut dihitung.</p>
+  </div>
+  <div class="toolbar-fields">
+    <label class="field">
+      <span>Mulai</span>
+      <input type="date" name="start_date" value="{{ filters.start_date }}" required>
+    </label>
+    <label class="field">
+      <span>Selesai</span>
+      <input type="date" name="end_date" value="{{ filters.end_date }}" required>
+    </label>
+    <label class="field">
+      <span>Kelas</span>
+      <select name="class_id">
+        <option value="">Semua kelas</option>
+        {% for item in classes %}
+        <option value="{{ item.id }}" {{ 'selected' if filters.class_id == item.id|string else '' }}>
+          {{ item.class_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Siswa</span>
+      <select name="student_id">
+        <option value="">Semua siswa</option>
+        {% for item in students %}
+        <option value="{{ item.id }}" {{ 'selected' if filters.student_id == item.id|string else '' }}>
+          {{ item.full_name }}{% if item.nis %} — {{ item.nis }}{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="toolbar-actions">
+    <button type="submit">Terapkan</button>
+  </div>
 </form>
 
-<p class="muted">
-  Periode {{ summary.start_date }} s.d. {{ summary.end_date }} (inklusif, kedua
-  batas ikut dihitung).
-</p>
+<div class="period-banner">
+  <div>
+    <p class="eyebrow">Periode rekap</p>
+    <p class="period-date">{{ summary.start_date }} — {{ summary.end_date }}</p>
+  </div>
+  <p class="muted">Inklusif, kedua batas ikut dihitung.</p>
+</div>
 
 <section class="card">
-  <h2>Total per status</h2>
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Rekap status</p>
+      <h2>Total per status</h2>
+    </div>
+    <p class="section-note">{{ summary.total }} catatan pada periode ini.</p>
+  </div>
 
-  <table class="table">
-    <thead>
-      <tr>
-        <th>Status</th>
-        <th class="num">Jumlah</th>
-        <th class="num">Persentase</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
-      <tr>
-        <td><span class="badge badge-status-{{ status }}">{{ status }}</span></td>
-        <td class="num">{{ summary.by_status[status] }}</td>
-        <td class="num">{{ summary.percentage[status] }}%</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-    <tfoot>
-      <tr>
-        <th>Total</th>
-        <th class="num">{{ summary.total }}</th>
-        <th class="num">100%</th>
-      </tr>
-    </tfoot>
-  </table>
+  {% if summary.total %}
+  <div class="ratio-bar" aria-hidden="true">
+    {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
+    <span class="ratio-segment ratio-{{ status }}"
+          style="--weight: {{ summary.by_status[status] }}"></span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th class="num">Jumlah</th>
+          <th class="num">Persentase</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
+        <tr>
+          <td><span class="badge badge-status-{{ status }}">{{ status }}</span></td>
+          <td class="num">{{ summary.by_status[status] }}</td>
+          <td class="num">{{ summary.percentage[status] }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th>Total</th>
+          <th class="num">{{ summary.total }}</th>
+          <th class="num">100%</th>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
 </section>
 
 <section class="card">
-  <h2>Rekap per siswa</h2>
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Rincian siswa</p>
+      <h2>Rekap per siswa</h2>
+    </div>
+    <p class="section-note">Persentase hadir dihitung dari total catatan siswa.</p>
+  </div>
 
   {% if summary.by_student %}
-  <table class="table">
-    <thead>
-      <tr>
-        <th>NIS</th>
-        <th>Nama</th>
-        <th>Kelas</th>
-        <th class="num">hadir</th>
-        <th class="num">izin</th>
-        <th class="num">sakit</th>
-        <th class="num">alpa</th>
-        <th class="num">Total</th>
-        <th class="num">% hadir</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in summary.by_student %}
-      <tr>
-        <td>{{ row.nis or '—' }}</td>
-        <td>{{ row.full_name }}</td>
-        <td>{{ row.class_name }}</td>
-        <td class="num">{{ row.hadir }}</td>
-        <td class="num">{{ row.izin }}</td>
-        <td class="num">{{ row.sakit }}</td>
-        <td class="num">{{ row.alpa }}</td>
-        <td class="num">{{ row.total }}</td>
-        <td class="num">{{ row.percentage.hadir }}%</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>NIS</th>
+          <th>Nama</th>
+          <th>Kelas</th>
+          <th class="num">hadir</th>
+          <th class="num">izin</th>
+          <th class="num">sakit</th>
+          <th class="num">alpa</th>
+          <th class="num">Total</th>
+          <th class="num">% hadir</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in summary.by_student %}
+        <tr>
+          <td>{{ row.nis or '—' }}</td>
+          <td>{{ row.full_name }}</td>
+          <td>{{ row.class_name }}</td>
+          <td class="num">{{ row.hadir }}</td>
+          <td class="num">{{ row.izin }}</td>
+          <td class="num">{{ row.sakit }}</td>
+          <td class="num">{{ row.alpa }}</td>
+          <td class="num">{{ row.total }}</td>
+          <td class="num">{{ row.percentage.hadir }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% else %}
-  <p class="muted">Tidak ada absensi pada rentang ini.</p>
+  <div class="empty-state">
+    <p>Tidak ada absensi pada rentang ini.</p>
+  </div>
   {% endif %}
 </section>
 {% endblock %}

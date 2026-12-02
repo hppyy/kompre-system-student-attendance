@@ -105,6 +105,13 @@ def test_get_unknown_returns_404_json(client):
     assert response.get_json()["error"]["code"] == "not_found"
 
 
+def test_get_oversized_id_returns_400_json(client):
+    response = client.get("/api/classes/" + "9" * 30)
+
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "validation_error"
+
+
 def test_update_returns_updated_class(client):
     created = create(client, "VII-A").get_json()
 
@@ -120,6 +127,21 @@ def test_update_unknown_returns_404(client):
     response = client.put("/api/classes/999999", json={"class_name": "VII-B"})
 
     assert response.status_code == 404
+
+
+def test_update_cannot_deactivate_class_with_active_students(client):
+    created = create(client, "VII-A").get_json()
+    client.post(
+        "/api/students",
+        json={"full_name": "Ayu", "class_id": created["id"]},
+    )
+
+    response = client.put(
+        f"/api/classes/{created['id']}", json={"is_active": False}
+    )
+
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "class_not_empty"
 
 
 def test_delete_with_students_returns_409(client, app):

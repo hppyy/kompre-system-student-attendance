@@ -80,6 +80,7 @@ def classes_detail(class_id: int):
         "classes/detail.html",
         page_title=f"Kelas {context['class']['class_name']}",
         active="classes",
+        today=date.today().isoformat(),
         **context,
     )
 
@@ -122,6 +123,7 @@ def students_detail(student_id: int):
         "students/detail.html",
         page_title=context["student"]["full_name"],
         active="students",
+        today=date.today().isoformat(),
         **context,
     )
 
@@ -194,7 +196,7 @@ def attendance_history():
     return render_template(
         "attendance/history.html",
         page_title="Riwayat Absensi",
-        active="attendance",
+        active="history",
         records=records,
         classes=class_service.list(include_inactive=True),
         students=student_service.list(include_inactive=True),

@@ -138,8 +138,9 @@ class AttendanceService:
                 http_status=409,
             ) from None
 
-    def update(self, attendance_id: int, payload: dict[str, Any]) -> dict[str, Any]:
-        existing = self.attendance.get(attendance_id)
+    def update(self, attendance_id: Any, payload: dict[str, Any]) -> dict[str, Any]:
+        identifier = as_int(attendance_id, field="id", label="ID absensi")
+        existing = self.attendance.get(identifier)
         if existing is None:
             raise ApiError("not_found", "Absensi tidak ditemukan.", http_status=404)
 
@@ -176,11 +177,11 @@ class AttendanceService:
 
         self._ensure_class_matches(student, changes["class_id"])
         self._ensure_not_duplicate(
-            changes["student_id"], changes["attendance_date"], exclude_id=attendance_id
+            changes["student_id"], changes["attendance_date"], exclude_id=identifier
         )
 
         try:
-            updated = self.attendance.update(attendance_id, changes)
+            updated = self.attendance.update(identifier, changes)
         except sqlite3.IntegrityError:
             raise ApiError(
                 "duplicate_attendance",

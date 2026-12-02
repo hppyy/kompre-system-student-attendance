@@ -1,0 +1,31 @@
+{% if active %}
+<section class="workflow no-print" aria-label="Panduan penggunaan">
+  <details {% if active == 'dashboard' %}open{% endif %}>
+    <summary>Panduan penggunaan — mulai dari data kelas</summary>
+    <ol class="workflow-steps">
+      <li><a href="{{ url_for('pages.classes_list') }}">1. Siapkan kelas</a><span>Tambahkan rombel sekolah.</span></li>
+      <li><a href="{{ url_for('pages.students_list') }}">2. Tambahkan siswa</a><span>Masukkan siswa ke kelasnya.</span></li>
+      <li><a href="{{ url_for('pages.attendance_entry') }}">3. Isi absensi</a><span>Pilih kelas dan tanggal, isi status, lalu simpan.</span></li>
+      <li><a href="{{ url_for('pages.attendance_history') }}">4. Periksa riwayat</a><span>Periksa catatan yang telah tersimpan.</span></li>
+      <li><a href="{{ url_for('pages.recap') }}">5. Rekap & laporan</a><span>Lihat total periode, lalu <a href="{{ url_for('pages.report') }}">cetak laporan</a>.</span></li>
+    </ol>
+  </details>
+  <p class="workflow-next">
+    {% if active == 'dashboard' %}
+      <strong>Kegiatan harian:</strong> data kelas dan siswa cukup disiapkan sekali. Selanjutnya langsung <a href="{{ url_for('pages.attendance_entry') }}">isi absensi</a>.
+    {% elif active == 'classes' %}
+      <strong>Langkah berikutnya:</strong> setelah kelas tersedia, <a href="{{ url_for('pages.students_list') }}">tambahkan siswa</a> dan pilih kelasnya.
+    {% elif active == 'students' %}
+      <strong>Langkah berikutnya:</strong> setelah siswa terdaftar, <a href="{{ url_for('pages.attendance_entry') }}">isi absensi kelas</a>.
+    {% elif active == 'attendance' %}
+      <strong>Cara mengisi:</strong> pilih kelas dan tanggal → Tampilkan roster → pilih status siswa → Simpan absensi. Periksa hasil di <a href="{{ url_for('pages.attendance_history') }}">riwayat</a>. Untuk mengoreksi, buka kelas dan tanggal yang sama lalu simpan ulang.
+    {% elif active == 'history' %}
+      <strong>Cara memeriksa:</strong> pilih tanggal atau kelas lalu Terapkan. Untuk mengoreksi catatan, buka <a href="{{ url_for('pages.attendance_entry') }}">Isi absensi</a> pada kelas dan tanggal tersebut.
+    {% elif active == 'recap' %}
+      <strong>Cara merekap:</strong> pilih tanggal mulai dan selesai lalu Terapkan. Untuk mencetak, buka <a href="{{ url_for('pages.report') }}">Laporan</a> dan pilih periode yang sama.
+    {% elif active == 'report' %}
+      <strong>Cara mencetak:</strong> pilih periode dan kelas → Tampilkan → periksa hasil → Cetak.
+    {% endif %}
+  </p>
+</section>
+{% endif %}

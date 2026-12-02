@@ -4,9 +4,9 @@ Stack: pytest + Flask test client + SQLite sementara (temporary database). Semua
 
 Rencana awal (Phase 1): **74 test** dalam 11 file.
 
-Realisasi per akhir Phase 13: **454 test** dalam **24 file** - seluruhnya lulus, ditambah **QA black-box 168/168** pada server asli dan **smoke container Docker** (bukan bagian dari pytest; lihat `docs/qa-report-phase-11.md` dan `docs/phase-log.md`). Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
+Realisasi per akhir Phase 14: **467 test** dalam **24 file** - seluruhnya lulus, ditambah **QA black-box 168/168** pada server asli dan **smoke container Docker** (bukan bagian dari pytest; lihat `docs/qa-report-phase-11.md`, `docs/final-audit.md`, dan `docs/phase-log.md`). Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
 
-> Angka di bawah adalah kondisi per akhir Phase 13, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2-13 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
+> Angka di bawah adalah kondisi per akhir Phase 14, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2-14 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
 
 ---
 
@@ -58,10 +58,13 @@ FK diuji lewat `raw_connection`: tanpa `PRAGMA foreign_keys=ON` per koneksi, sem
 - Setelah siswa pindah kelas: rekap kelas lama **tetap** menghitung record lama; rekap kelas baru tidak.
 
 **Hapus / nonaktif**
-- DELETE kelas yang masih berisi siswa → 409 `class_not_empty`.
+- DELETE kelas yang masih berisi siswa **aktif** → 409 `class_not_empty`.
+- PUT kelas dengan siswa aktif dan `is_active=false` → 409; kelas tidak berubah.
 - DELETE kelas dengan histori absensi → 200 `deactivated`, baris tetap ada, `GET` masih 200.
+- DELETE kelas yang hanya berisi siswa nonaktif tanpa histori → 200 `deactivated` (FK tetap menjaga baris siswa).
 - DELETE kelas kosong tanpa histori → 200 `deleted`, baris hilang.
 - DELETE siswa dengan histori → `deactivated`; tanpa histori → `deleted`.
+- Siswa nonaktif tidak bisa diaktifkan kembali bila kelasnya nonaktif → 400 `inactive_reference`.
 - Siswa nonaktif tidak muncul di list default, muncul dengan `include_inactive=true`.
 
 **Rekap & laporan**
@@ -87,24 +90,24 @@ FK diuji lewat `raw_connection`: tanpa `PRAGMA foreign_keys=ON` per koneksi, sem
 
 Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file dan jumlah yang benar-benar ada.
 
-| Lapisan | Rencana (Phase 1) | Realisasi (Phase 13) | Fokus | Jumlah |
+| Lapisan | Rencana (Phase 1) | Realisasi (Phase 14) | Fokus | Jumlah |
 |---|---|---|---|---|
 | Setup | `test_health.py` | `test_health.py` | app factory, health check | 2 |
 | DB | — | `test_database.py` | koneksi, FK pragma per koneksi, `init_db` idempoten | 7 |
 | DB | — | `test_schema.py` | constraint, unique, FK, index, CHECK status | 21 |
 | Domain | — | `test_entities.py` | dataclass entity konsisten dengan schema | 7 |
 | Unit | `test_services_attendance.py` | `test_attendance_service.py` | normalisasi status, gender, notes, duplikat, mismatch kelas, tanggal masa depan | 41 |
-| Unit | `test_services_report.py` | `test_report_service.py` | parse tanggal, rentang inklusif, preset weekly/monthly, persentase, zero-total, filter id, nilai query kosong | 39 |
-| Unit | — | `test_errors.py` | helper validasi (`as_status`, `as_iso_date`, `as_int`, `as_notes`, `json_body`) | 39 |
-| Unit | — | `test_class_service.py` | CRUD kelas, unique, `class_not_empty`, deactivate vs hard delete | 29 |
-| Unit | — | `test_student_service.py` | CRUD siswa, NIS unik, gender, pindah kelas, deactivate | 37 |
+| Unit | `test_services_report.py` | `test_report_service.py` | parse tanggal, rentang inklusif, preset weekly/monthly, persentase, zero-total, filter id, nilai query kosong, batas kalender | 41 |
+| Unit | — | `test_errors.py` | helper validasi (`as_status`, `as_iso_date`, `as_int`, `as_notes`, `json_body`), id malformed/oversized | 43 |
+| Unit | — | `test_class_service.py` | CRUD kelas, unique, `class_not_empty`, deactivate vs hard delete, nonaktif kelas berisi siswa aktif | 30 |
+| Unit | — | `test_student_service.py` | CRUD siswa, NIS unik, gender, pindah kelas, deactivate, reaktivasi di kelas nonaktif | 38 |
 | Unit | — | `test_attendance_upsert.py` | upsert roster, `id`/`created_at` tetap, filter riwayat | 16 |
 | Integration | `test_repo_classes.py`, `test_repo_students.py`, `test_repo_attendance.py` | `test_repositories.py` | CRUD ketiga repository, unique constraint, FK enforcement, snapshot pindah kelas, `list_unrecorded` | 21 |
-| API | `test_api_classes.py` | `test_api_classes.py` | 200/201/400/404/409, search, `include_inactive` | 16 |
+| API | `test_api_classes.py` | `test_api_classes.py` | 200/201/400/404/409, search, `include_inactive`, deactivation guard, id oversized | 18 |
 | API | `test_api_students.py` | `test_api_students.py` | 200/201/400/404/409, gender, filter kelas | 14 |
-| API | `test_api_attendance.py` | `test_api_attendance.py` | CRUD, bulk upsert, duplikat, mismatch, filter, tanpa DELETE | 20 |
+| API | `test_api_attendance.py` | `test_api_attendance.py` | CRUD, bulk upsert, duplikat, mismatch, filter, tanpa DELETE, id oversized | 21 |
 | API | — | `test_api_dashboard.py` | bentuk JSON, hitungan cocok dengan record, daftar belum tercatat, filter tanggal/rentang | 16 |
-| API | `test_api_recap_report.py` | `test_api_recap_report.py` | recap/report: bentuk JSON, batas tanggal inklusif, filter kelas/siswa, snapshot, periode weekly/monthly/custom, periode kosong, validasi 400 | 28 |
+| API | `test_api_recap_report.py` | `test_api_recap_report.py` | recap/report: bentuk JSON, batas tanggal inklusif, filter kelas/siswa, snapshot, periode weekly/monthly/custom, periode kosong, validasi 400, batas kalender | 30 |
 | API | `test_api_errors.py` | `test_error_handlers.py` | envelope, 404/405/415 JSON, pesan Indonesia, tanpa traceback, **500 generik dengan `TESTING=False`** | 11 |
 | API | — | `test_api_contract.py` | filter kosong, urutan riwayat, PUT `{}`, JSON rusak, 413, id path 0/non-numerik | 11 |
 | UI | `test_ui_smoke.py` | `test_pages.py` | halaman kelas & siswa render | 14 |
@@ -114,7 +117,7 @@ Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file 
 | Keamanan | — | `test_security.py` | SQL injection pada search/filter/nama, mass assignment, escaping HTML | 10 |
 | Keamanan | — | `test_config.py` | parsing `FLASK_DEBUG`, default mati | 10 |
 
-Total realisasi per Phase 13: **454 test, 24 file, semuanya lulus.**
+Total realisasi per Phase 14: **467 test, 24 file, semuanya lulus.**
 
 Tidak ada item test otomatis yang tersisa. Docker diverifikasi terpisah pada Phase 12 (build, healthcheck, smoke HTTP, persistensi volume); detail ada di `docs/phase-log.md`.
 

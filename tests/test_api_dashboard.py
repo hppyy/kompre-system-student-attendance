@@ -56,7 +56,8 @@ def seeded(client):
         json={"student_id": dedi, "class_id": second_class,
               "attendance_date": yesterday, "status": "hadir"},
     )
-    client.delete(f"/api/students/{dedi}")
+    response = client.put(f"/api/students/{dedi}", json={"is_active": False})
+    assert response.status_code == 200
 
     return {
         "classes": [first_class, second_class],

@@ -1,6 +1,6 @@
 # Database - School Student Attendance Management System
 
-Status: **Phase 13**. Dokumen ini disusun dari `app/schema.sql`, `app/database.py`, dan repository yang benar-benar dipakai. Database adalah **SQLite file**, bukan server database terpisah.
+Status: **Phase 14**. Dokumen ini disusun dari `app/schema.sql`, `app/database.py`, dan repository yang benar-benar dipakai. Database adalah **SQLite file**, bukan server database terpisah.
 
 ---
 
@@ -195,6 +195,7 @@ Constraint dan index:
 2. Nama kelas divalidasi tidak kosong dan maksimum 50 karakter.
 3. Kelas nonaktif tidak boleh dipakai untuk siswa baru atau absensi baru.
 4. Kelas boleh diaktifkan kembali lewat `PUT /api/classes/<id>`.
+5. Kelas yang masih punya siswa aktif tidak boleh dinonaktifkan lewat `PUT`; pindahkan atau nonaktifkan siswanya terlebih dahulu (409 `class_not_empty`).
 
 ### Siswa
 
@@ -203,6 +204,7 @@ Constraint dan index:
 3. `gender` opsional; hanya `L` atau `P`.
 4. Siswa harus berada pada kelas yang aktif saat dibuat atau dipindah.
 5. Memindah siswa tidak mengubah `attendance.class_id` pada record lama (snapshot).
+6. Siswa nonaktif hanya boleh diaktifkan kembali bila kelasnya aktif; bila tidak, 400 `inactive_reference`.
 
 ### Rekap dan laporan
 

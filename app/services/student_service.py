@@ -136,7 +136,7 @@ class StudentService:
 
     def update(self, student_id: Any, payload: dict[str, Any]) -> dict[str, Any]:
         identifier = as_int(student_id, field="id", label="ID siswa")
-        self._existing(identifier)
+        existing = self._existing(identifier)
 
         changes: dict[str, Any] = {}
 
@@ -163,6 +163,11 @@ class StudentService:
                 payload["is_active"], field="is_active", label="Status aktif"
             )
 
+        if changes.get("is_active") is True:
+            self.classes.ensure_active_class(
+                changes.get("class_id", existing["class_id"])
+            )
+
         try:
             updated = self.students.update(identifier, changes)
         except sqlite3.IntegrityError:
@@ -178,13 +183,17 @@ class StudentService:
         return to_dict(updated)
 
     def delete(self, student_id: Any) -> dict[str, Any]:
-        """Hapus siswa bila tanpa histori, atau nonaktifkan bila punya histori."""
+        """Hapus permanen hanya bila siswa tidak memiliki histori."""
         identifier = as_int(student_id, field="id", label="ID siswa")
         self._existing(identifier)
 
         if self.students.count_attendance(identifier) > 0:
-            self.students.update(identifier, {"is_active": False})
-            return {"id": identifier, "deactivated": True}
+            raise ApiError(
+                "student_has_attendance",
+                "Siswa memiliki riwayat absensi dan tidak dapat dihapus. "
+                "Gunakan Nonaktifkan untuk mengeluarkannya dari roster aktif.",
+                http_status=409,
+            )
 
         self.students.delete(identifier)
         return {"id": identifier, "deleted": True}

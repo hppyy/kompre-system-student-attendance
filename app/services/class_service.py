@@ -114,6 +114,17 @@ class ClassService:
                 payload["is_active"], field="is_active", label="Status aktif"
             )
 
+            if is_active is False and self.classes.count_students(
+                identifier, active_only=True
+            ) > 0:
+                raise ApiError(
+                    "class_not_empty",
+                    "Kelas masih memiliki siswa aktif. Pindahkan atau "
+                    "nonaktifkan siswa terlebih dahulu.",
+                    http_status=409,
+                    fields={"class_id": "masih berisi siswa aktif"},
+                )
+
         try:
             updated = self.classes.update(
                 identifier, changes.get("class_name"), is_active

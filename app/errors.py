@@ -26,6 +26,10 @@ MAX_NIS = 30
 MAX_NOTES = 255
 
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_INTEGER = re.compile(r"^-?\d+$")
+
+#: Batas atas integer bertanda 64-bit yang dapat disimpan SQLite.
+MAX_SQLITE_INTEGER = 2**63 - 1
 
 #: Penanda "field tidak dikirim" pada PUT parsial.
 MISSING = object()
@@ -111,19 +115,27 @@ def as_text(
 
 
 def as_int(value: Any, *, field: str, label: str, minimum: int = 1) -> int:
-    """Memvalidasi bilangan bulat positif (menolak boolean)."""
+    """Memvalidasi bilangan bulat positif (menolak boolean).
+
+    String harus berupa digit dengan tanda minus opsional. Pemeriksaan ini
+    ketat agar input seperti ``--1`` tidak lolos ke ``int()`` dan angka di
+    luar rentang SQLite ditolak sebagai validasi, bukan error server.
+    """
     if value is None or isinstance(value, bool):
         raise validation_error(field, f"{label} wajib berupa bilangan bulat.")
 
     if isinstance(value, int):
         number = value
-    elif isinstance(value, str) and value.strip().lstrip("-").isdigit():
+    elif isinstance(value, str) and _INTEGER.fullmatch(value.strip()):
         number = int(value.strip())
     else:
         raise validation_error(field, f"{label} wajib berupa bilangan bulat.")
 
     if number < minimum:
         raise validation_error(field, f"{label} minimal {minimum}.")
+
+    if number > MAX_SQLITE_INTEGER:
+        raise validation_error(field, f"{label} terlalu besar.")
 
     return number
 

@@ -14,6 +14,43 @@
     flash.textContent = message;
     flash.className = "flash " + (kind === "ok" ? "is-ok" : "is-error");
     flash.hidden = false;
+    flash.setAttribute("role", kind === "ok" ? "status" : "alert");
+    flash.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  function confirmAction(action, subject) {
+    const dialog = document.getElementById("action-dialog");
+    const labels = { delete: "Hapus", deactivate: "Nonaktifkan", activate: "Aktifkan" };
+    const descriptions = {
+      delete: "Penghapusan permanen hanya diperbolehkan tanpa riwayat absensi. Data yang dihapus tidak dapat dikembalikan.",
+      deactivate: "Data dan riwayat tetap tersimpan. Data nonaktif tidak digunakan dalam roster aktif.",
+      activate: "Data kembali aktif. Siswa hanya dapat diaktifkan jika kelasnya aktif."
+    };
+    dialog.className = "action-dialog action-" + action;
+    document.getElementById("action-title").textContent = labels[action] + " " + subject + "?";
+    document.getElementById("action-description").textContent = descriptions[action];
+    if (action === "delete" && subject === "kelas") {
+      document.getElementById("action-description").textContent = "Kelas dengan siswa aktif tidak dapat dihapus. Kelas yang memiliki riwayat absensi akan dinonaktifkan untuk menjaga riwayat; kelas tanpa referensi akan dihapus permanen.";
+    }
+    document.getElementById("action-confirm").textContent = labels[action];
+    dialog.returnValue = "cancel";
+    return new Promise(function (resolve) {
+      dialog.addEventListener("close", function () {
+        resolve(dialog.returnValue === "confirm");
+      }, { once: true });
+      dialog.showModal();
+    });
+  }
+
+  function reloadWithMessage(message) {
+    sessionStorage.setItem("attendance-message", message);
+    window.location.reload();
+  }
+
+  const savedMessage = sessionStorage.getItem("attendance-message");
+  if (savedMessage) {
+    sessionStorage.removeItem("attendance-message");
+    showMessage(savedMessage, "ok");
   }
 
   function errorMessage(payload) {
@@ -37,7 +74,7 @@
     const payload = await response.json().catch(function () { return null; });
 
     if (!response.ok) {
-      throw new Error(errorMessage(payload));
+      throw new Error("HTTP " + response.status + " — " + errorMessage(payload));
     }
 
     return payload;
@@ -65,7 +102,8 @@
     classForm.addEventListener("submit", handle(async function () {
       const data = formValues(classForm);
       await callApi("POST", "/api/classes", { class_name: data.class_name });
-      window.location.reload();
+      classForm.reset();
+      reloadWithMessage("Kelas berhasil ditambahkan. Form siap untuk kelas berikutnya.");
     }));
   }
 
@@ -79,7 +117,8 @@
         gender: data.gender,
         class_id: data.class_id
       });
-      window.location.reload();
+      studentForm.reset();
+      reloadWithMessage("Siswa berhasil ditambahkan. Form siap untuk siswa berikutnya.");
     }));
   }
 
@@ -87,17 +126,18 @@
     button.addEventListener("click", handle(async function () {
       const id = button.getAttribute("data-toggle-class");
       const isActive = button.getAttribute("data-active") === "true";
+      if (!await confirmAction(isActive ? "deactivate" : "activate", "kelas")) return;
       await callApi("PUT", "/api/classes/" + id, { is_active: !isActive });
-      window.location.reload();
+      reloadWithMessage(isActive ? "Kelas dinonaktifkan." : "Kelas diaktifkan.");
     }));
   });
 
   document.querySelectorAll("[data-delete-class]").forEach(function (button) {
     button.addEventListener("click", handle(async function () {
       const id = button.getAttribute("data-delete-class");
-      if (!window.confirm("Hapus atau nonaktifkan kelas ini?")) return;
+      if (!await confirmAction("delete", "kelas")) return;
       const result = await callApi("DELETE", "/api/classes/" + id);
-      window.location.reload();
+      reloadWithMessage(result.deactivated ? "Kelas dinonaktifkan karena memiliki riwayat absensi; data tidak dihapus." : "Kelas dihapus.");
       return result;
     }));
   });
@@ -105,9 +145,18 @@
   document.querySelectorAll("[data-delete-student]").forEach(function (button) {
     button.addEventListener("click", handle(async function () {
       const id = button.getAttribute("data-delete-student");
-      if (!window.confirm("Hapus atau nonaktifkan siswa ini?")) return;
+      if (!await confirmAction("delete", "siswa")) return;
       await callApi("DELETE", "/api/students/" + id);
-      window.location.reload();
+      reloadWithMessage("Siswa berhasil dihapus permanen.");
+    }));
+  });
+
+  document.querySelectorAll("[data-toggle-student]").forEach(function (button) {
+    button.addEventListener("click", handle(async function () {
+      const active = button.getAttribute("data-active") === "true";
+      if (!await confirmAction(active ? "deactivate" : "activate", "siswa")) return;
+      await callApi("PUT", "/api/students/" + button.getAttribute("data-toggle-student"), { is_active: !active });
+      reloadWithMessage(active ? "Siswa dinonaktifkan. Riwayat tetap tersimpan; centang Tampilkan nonaktif untuk melihatnya." : "Siswa diaktifkan kembali.");
     }));
   });
 
@@ -146,12 +195,11 @@
         entries: entries
       });
 
-      showMessage(
+      sessionStorage.setItem("attendance-message",
         "Tersimpan: " + result.saved + " (baru " + result.created +
-        ", diperbarui " + result.updated + ").",
-        "ok"
+        ", diperbarui " + result.updated + "). Pilih kelas dan tanggal untuk entri berikutnya."
       );
-      window.setTimeout(function () { window.location.reload(); }, 900);
+      window.location.assign(window.location.pathname);
     }));
   }
 

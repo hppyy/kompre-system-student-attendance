@@ -384,3 +384,22 @@ def test_report_without_parameters_defaults_to_custom_and_requires_range(client)
 
     assert response.status_code == 400
     assert response.get_json()["error"]["code"] == "invalid_range"
+
+
+def test_report_weekly_at_calendar_boundary_returns_400(client):
+    response = client.get(
+        "/api/attendance/report?period=weekly&date=9999-12-31"
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["error"]["code"] == "validation_error"
+
+
+def test_report_monthly_at_calendar_boundary_returns_200(client):
+    response = client.get(
+        "/api/attendance/report?period=monthly&date=9999-12-31"
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert (body["start_date"], body["end_date"]) == ("9999-12-01", "9999-12-31")

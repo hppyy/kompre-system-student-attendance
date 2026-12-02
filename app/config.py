@@ -28,6 +28,9 @@ class Config:
     # Werkzeug debugger hanya menyala bila diminta lewat environment.
     DEBUG = env_flag("FLASK_DEBUG")
 
+    # Template harus mengikuti CSS terbaru, termasuk saat debugger dimatikan.
+    TEMPLATES_AUTO_RELOAD = True
+
     # Lokasi file SQLite. Bisa dioverride lewat DATABASE.
     DATABASE = os.environ.get("DATABASE") or str(BASE_DIR / "instance" / "attendance.db")
 

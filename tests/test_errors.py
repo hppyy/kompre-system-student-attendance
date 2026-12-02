@@ -69,6 +69,12 @@ def test_as_int_rejects_invalid(raw):
         as_int(raw, field="class_id", label="Kelas")
 
 
+@pytest.mark.parametrize("raw", ["--1", "---5", "9" * 30, 2**63])
+def test_as_int_rejects_malformed_or_oversized(raw):
+    with pytest.raises(ApiError):
+        as_int(raw, field="class_id", label="Kelas")
+
+
 def test_as_bool_accepts_common_forms():
     assert as_bool(True, field="is_active", label="Aktif") is True
     assert as_bool(0, field="is_active", label="Aktif") is False

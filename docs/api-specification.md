@@ -100,15 +100,16 @@ Query: `q` (cari di `class_name`, case-insensitive), `include_inactive` (`true` 
 { "class_name": "VII-B", "is_active": true }
 ```
 Semua field opsional. → **200** objek kelas terbaru.
+Jika `is_active` diubah menjadi `false` saat masih ada siswa aktif, response **409** `class_not_empty`; pindahkan atau nonaktifkan siswa terlebih dahulu.
 
 ### `DELETE /api/classes/<int:id>`
 | Kondisi | Response |
 |---|---|
 | masih ada siswa **aktif** | **409** `class_not_empty` |
-| ada histori absensi | **200** `{ "id": 1, "deactivated": true }` |
-| tidak ada siswa aktif & histori | **200** `{ "id": 1, "deleted": true }` |
+| masih ada siswa **nonaktif**, atau ada histori absensi | **200** `{ "id": 1, "deactivated": true }` |
+| tanpa siswa (aktif/nonaktif) dan tanpa histori | **200** `{ "id": 1, "deleted": true }` |
 
-Kelas yang hanya berisi siswa nonaktif tidak dianggap "terisi" (D14).
+Kelas yang hanya berisi siswa nonaktif tidak dianggap "terisi" untuk 409, tetapi tetap **dideaktivasi** karena baris siswa dilindungi `ON DELETE RESTRICT` (D14).
 
 ## 4. Students
 
@@ -135,6 +136,7 @@ Query: `class_id`, `q` (cari di `full_name` dan `nis`), `include_inactive` (defa
 ### `PUT /api/students/<int:id>`
 Semua field opsional, termasuk `class_id` (pindah kelas) dan `is_active`.
 → **200** objek siswa terbaru.
+`is_active=true` hanya diterima bila kelas siswa aktif; bila tidak, response **400** `inactive_reference`.
 
 ### `DELETE /api/students/<int:id>`
 | Kondisi | Response |

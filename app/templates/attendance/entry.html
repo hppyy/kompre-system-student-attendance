@@ -6,76 +6,120 @@
 {% endif %}
 
 <form class="toolbar" method="get" action="{{ url_for('pages.attendance_entry') }}">
-  <select name="class_id" required>
-    <option value="">Pilih kelas</option>
-    {% for item in classes %}
-    <option value="{{ item.id }}" {{ 'selected' if selected_class == item.id|string else '' }}>
-      {{ item.class_name }}
-    </option>
-    {% endfor %}
-  </select>
-  <input type="date" name="date" value="{{ selected_date }}" required>
-  <button type="submit">Tampilkan roster</button>
+  <div class="toolbar-heading">
+    <p class="eyebrow">Pilih roster</p>
+    <p class="toolbar-hint">Tentukan kelas dan tanggal sebelum mengisi status.</p>
+  </div>
+  <div class="toolbar-fields">
+    <label class="field">
+      <span>Kelas</span>
+      <select name="class_id" required>
+        <option value="">Pilih kelas</option>
+        {% for item in classes %}
+        <option value="{{ item.id }}" {{ 'selected' if selected_class == item.id|string else '' }}>
+          {{ item.class_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Tanggal</span>
+      <input type="date" name="date" value="{{ selected_date }}" required>
+    </label>
+  </div>
+  <div class="toolbar-actions">
+    <button type="submit">Tampilkan roster</button>
+  </div>
 </form>
+
+{% if not classes %}
+<div class="empty-state">
+  <p>Belum ada kelas aktif untuk diabsen. <a href="{{ url_for('pages.classes_list') }}">Tambahkan kelas</a>, lalu <a href="{{ url_for('pages.students_list') }}">tambahkan siswa</a>.</p>
+</div>
+{% elif not selected_class or not selected_date %}
+<div class="empty-state">
+  <p>Pilih kelas dan tanggal di atas, lalu tekan <strong>Tampilkan roster</strong> untuk menampilkan daftar siswa.</p>
+</div>
+{% endif %}
 
 {% if selected_class and selected_date %}
 <section class="card">
-  <h2>Roster absensi</h2>
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Lembar absensi</p>
+      <h2>Roster absensi</h2>
+    </div>
+    <p class="attendance-meta">
+      <span>{{ selected_date }}</span>
+      {% for item in classes %}
+        {% if item.id|string == selected_class %}
+        <span>{{ item.class_name }}</span>
+        {% endif %}
+      {% endfor %}
+    </p>
+  </div>
 
   {% if roster %}
   <form id="attendance-form"
         data-class-id="{{ selected_class }}"
         data-date="{{ selected_date }}">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>NIS</th>
-          <th>Nama</th>
-          <th>Status</th>
-          <th>Catatan</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in roster %}
-        <tr>
-          <td>{{ row.nis or '—' }}</td>
-          <td>{{ row.full_name }}</td>
-          <td class="status-cell">
-            {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
-            <label class="status-option">
-              <input type="radio"
-                     name="status_{{ row.student_id }}"
-                     value="{{ status }}"
-                     data-student="{{ row.student_id }}"
-                     {{ 'checked' if row.status == status else '' }}>
-              {{ status }}
-            </label>
-            {% endfor %}
-            {% if row.status %}
-            <span class="badge badge-ok">tersimpan</span>
-            {% endif %}
-          </td>
-          <td>
-            <input type="text" maxlength="255"
-                   name="notes_{{ row.student_id }}"
-                   data-notes="{{ row.student_id }}"
-                   value="{{ row.notes or '' }}"
-                   placeholder="Opsional">
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-wrap">
+      <table class="table attendance-table">
+        <thead>
+          <tr>
+            <th>NIS</th>
+            <th>Nama</th>
+            <th>Status</th>
+            <th>Catatan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in roster %}
+          <tr>
+            <td data-label="NIS">{{ row.nis or '—' }}</td>
+            <td data-label="Nama">{{ row.full_name }}</td>
+            <td data-label="Status" class="status-cell">
+              {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
+              <label class="status-option status-option--{{ status }}">
+                <input type="radio"
+                       name="status_{{ row.student_id }}"
+                       value="{{ status }}"
+                       data-student="{{ row.student_id }}"
+                       {{ 'checked' if row.status == status else '' }}>
+                <span class="status-label">{{ status }}</span>
+              </label>
+              {% endfor %}
+              {% if row.status %}
+              <span class="badge badge-ok">tersimpan</span>
+              {% endif %}
+            </td>
+            <td data-label="Catatan">
+              <input type="text" maxlength="255"
+                     name="notes_{{ row.student_id }}"
+                     data-notes="{{ row.student_id }}"
+                     value="{{ row.notes or '' }}"
+                     placeholder="Opsional"
+                     aria-label="Catatan untuk {{ row.full_name }}">
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
 
     <p class="muted">
       Siswa yang statusnya tidak dipilih akan dilewati. Menyimpan ulang
       tanggal yang sama akan memperbarui record yang sudah ada.
     </p>
 
-    <button type="submit">Simpan absensi</button>
+    <div class="form-actions">
+      <button type="submit">Simpan absensi</button>
+    </div>
   </form>
   {% else %}
-  <p class="muted">Kelas ini belum memiliki siswa aktif.</p>
+  <div class="empty-state">
+    <p>Kelas ini belum memiliki siswa aktif. <a href="{{ url_for('pages.students_list') }}">Tambahkan siswa ke kelas ini</a> sebelum mengisi absensi.</p>
+  </div>
   {% endif %}
 </section>
 {% endif %}

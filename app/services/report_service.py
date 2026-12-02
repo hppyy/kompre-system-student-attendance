@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 import sqlite3
 from datetime import date, timedelta
 from typing import Any
@@ -117,7 +118,13 @@ class ReportService:
                 else reference
             )
             start = anchor - timedelta(days=anchor.weekday())
-            end = start + timedelta(days=6)
+            try:
+                end = start + timedelta(days=6)
+            except OverflowError:
+                raise validation_error(
+                    "date",
+                    "Tanggal acuan terlalu dekat batas kalender untuk periode mingguan.",
+                ) from None
             return "weekly", start.isoformat(), end.isoformat()
 
         if name == "monthly":
@@ -127,11 +134,9 @@ class ReportService:
                 else reference
             )
             start = anchor.replace(day=1)
-            if start.month == 12:
-                next_month = start.replace(year=start.year + 1, month=1)
-            else:
-                next_month = start.replace(month=start.month + 1)
-            end = next_month - timedelta(days=1)
+            end = anchor.replace(
+                day=calendar.monthrange(anchor.year, anchor.month)[1]
+            )
             return "monthly", start.isoformat(), end.isoformat()
 
         if name == "custom":

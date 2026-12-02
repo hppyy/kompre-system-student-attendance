@@ -3,42 +3,136 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ page_title }} — Absensi Siswa</title>
+  <meta name="description" content="Buku Absen Sekolah — sistem kehadiran siswa sekolah.">
+  <meta name="theme-color" content="#172521">
+  <title>{{ page_title }} — Buku Absen Sekolah</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="{{ url_for('pages.dashboard') }}">Absensi Siswa</a>
-    <nav class="nav">
-      <a href="{{ url_for('pages.dashboard') }}"
-         class="{{ 'is-active' if active == 'dashboard' else '' }}">Dashboard</a>
-      <a href="{{ url_for('pages.classes_list') }}"
-         class="{{ 'is-active' if active == 'classes' else '' }}">Kelas</a>
-      <a href="{{ url_for('pages.students_list') }}"
-         class="{{ 'is-active' if active == 'students' else '' }}">Siswa</a>
-      <a href="{{ url_for('pages.attendance_entry') }}"
-         class="{{ 'is-active' if active == 'attendance' else '' }}">Absensi</a>
-      <a href="{{ url_for('pages.attendance_history') }}"
-         class="{{ 'is-active' if active == 'history' else '' }}">Riwayat</a>
-      <a href="{{ url_for('pages.recap') }}"
-         class="{{ 'is-active' if active == 'recap' else '' }}">Rekap</a>
-      <a href="{{ url_for('pages.report') }}"
-         class="{{ 'is-active' if active == 'report' else '' }}">Laporan</a>
-    </nav>
-  </header>
+  {% set active = active|default('') %}
+  {% set page_meta = {
+    'dashboard': ('Ikhtisar', 'Ringkasan kehadiran siswa untuk tanggal atau rentang yang dipilih.'),
+    'classes': ('Data master', 'Kelola rombel, lihat roster, dan jaga status aktif kelas.'),
+    'students': ('Data master', 'Catat siswa, tempatkan di rombel, dan telusuri kehadirannya.'),
+    'attendance': ('Absensi harian', 'Isi absensi per kelas untuk tanggal yang dipilih.'),
+    'history': ('Jejak catatan', 'Telusuri absensi berdasarkan tanggal, kelas, siswa, atau status.'),
+    'recap': ('Rekap periode', 'Hitung kehadiran per siswa dan per status dalam satu rentang.'),
+    'report': ('Laporan', 'Siapkan laporan periodik untuk ditinjau di layar atau dicetak.')
+  } %}
+  {% set meta = page_meta[active] if active in page_meta else ('Buku absen', 'Sistem kehadiran siswa sekolah.') %}
 
-  <main class="container">
-    <h1>{{ page_title }}</h1>
+  <a class="skip-link" href="#main">Lewati ke konten</a>
 
-    <div id="flash" class="flash" hidden></div>
+  <div class="app-shell">
+    <header class="masthead">
+      <div class="masthead-inner">
+        <a class="brand" href="{{ url_for('pages.dashboard') }}">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-copy">
+            <span class="brand-kicker">Buku Absen</span>
+            <span class="brand-name">Sekolah</span>
+          </span>
+        </a>
+        <p class="masthead-meta">Sistem Kehadiran Siswa</p>
+      </div>
+    </header>
 
-    {% block content %}{% endblock %}
-  </main>
+    <div class="layout">
+      <aside class="sidebar" aria-label="Navigasi utama">
+        <p class="sidebar-kicker">Menu utama</p>
+        <nav class="nav" aria-label="Menu utama">
+          <a href="{{ url_for('pages.dashboard') }}"
+             class="{{ 'is-active' if active == 'dashboard' else '' }}"
+             {% if active == 'dashboard' %}aria-current="page"{% endif %}>
+            <span class="nav-index" aria-hidden="true">01</span>
+            <span class="nav-label">Dashboard</span>
+          </a>
+          <a href="{{ url_for('pages.classes_list') }}"
+             class="{{ 'is-active' if active == 'classes' else '' }}"
+             {% if active == 'classes' %}aria-current="page"{% endif %}>
+            <span class="nav-index" aria-hidden="true">02</span>
+            <span class="nav-label">Kelas</span>
+          </a>
+          <a href="{{ url_for('pages.students_list') }}"
+             class="{{ 'is-active' if active == 'students' else '' }}"
+             {% if active == 'students' %}aria-current="page"{% endif %}>
+            <span class="nav-index" aria-hidden="true">03</span>
+            <span class="nav-label">Siswa</span>
+          </a>
+          <a href="{{ url_for('pages.attendance_entry') }}"
+             class="{{ 'is-active' if active == 'attendance' else '' }}"
+             {% if active == 'attendance' %}aria-current="page"{% endif %}>
+            <span class="nav-index" aria-hidden="true">04</span>
+            <span class="nav-label">Isi absensi</span>
+          </a>
+          <a href="{{ url_for('pages.attendance_history') }}"
+             class="{{ 'is-active' if active == 'history' else '' }}"
+             {% if active == 'history' %}aria-current="page"{% endif %}>
+            <span class="nav-index" aria-hidden="true">05</span>
+            <span class="nav-label">Riwayat</span>
+          </a>
+          <a href="{{ url_for('pages.recap') }}"
+             class="{{ 'is-active' if active == 'recap' else '' }}"
+             {% if active == 'recap' %}aria-current="page"{% endif %}>
+            <span class="nav-index" aria-hidden="true">06</span>
+            <span class="nav-label">Rekap</span>
+          </a>
+          <a href="{{ url_for('pages.report') }}"
+             class="{{ 'is-active' if active == 'report' else '' }}"
+             {% if active == 'report' %}aria-current="page"{% endif %}>
+            <span class="nav-index" aria-hidden="true">07</span>
+            <span class="nav-label">Laporan</span>
+          </a>
+        </nav>
 
-  <footer class="footer">
-    <p>Student Attendance Management System — untuk siswa sekolah.</p>
-  </footer>
+        <div class="legend">
+          <p class="sidebar-kicker">Legenda status</p>
+          <ul class="legend-list">
+            <li><span class="legend-dot status-dot-hadir" aria-hidden="true"></span>hadir</li>
+            <li><span class="legend-dot status-dot-izin" aria-hidden="true"></span>izin</li>
+            <li><span class="legend-dot status-dot-sakit" aria-hidden="true"></span>sakit</li>
+            <li><span class="legend-dot status-dot-alpa" aria-hidden="true"></span>alpa</li>
+          </ul>
+        </div>
 
+        <p class="sidebar-note">
+          Satu siswa, satu catatan per tanggal. Simpan ulang untuk memperbarui
+          catatan yang sudah ada.
+        </p>
+      </aside>
+
+      <main id="main" class="container">
+        <header class="page-head">
+          <p class="page-kicker">{{ meta[0] }}</p>
+          <h1>{{ page_title }}</h1>
+          <p class="page-intro">{{ meta[1] }}</p>
+        </header>
+
+        <div id="flash" class="flash" role="status" aria-live="polite" hidden></div>
+
+        {% include "workflow.html" %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    <footer class="footer">
+      <p><strong>Buku Absen Sekolah</strong> — Sistem Kehadiran Siswa</p>
+      <p>Flask · SQLite · untuk siswa sekolah</p>
+    </footer>
+  </div>
+
+  <dialog id="action-dialog" class="action-dialog" aria-labelledby="action-title" aria-describedby="action-description">
+    <form method="dialog">
+      <h2 id="action-title"></h2>
+      <p id="action-description"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="secondary" autofocus>Batal</button>
+        <button id="action-confirm" value="confirm">Konfirmasi</button>
+      </div>
+    </form>
+  </dialog>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

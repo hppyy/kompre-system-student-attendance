@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 
 {% block content %}
-<p class="muted">Data tidak ditemukan.</p>
-{% if error %}
-  <p class="error-text">{{ error.message }}</p>
-{% endif %}
-<a class="button" href="{{ url_for('pages.classes_list') }}">Kembali ke daftar kelas</a>
+<section class="card">
+  <div class="empty-state empty-state--large">
+    <span class="empty-code" aria-hidden="true">404</span>
+    <h2>Data tidak ditemukan.</h2>
+    {% if error %}
+    <p class="error-text">{{ error.message }}</p>
+    {% endif %}
+    <a class="button" href="{{ url_for('pages.classes_list') }}">Kembali ke daftar kelas</a>
+  </div>
+</section>
 {% endblock %}

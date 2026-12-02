@@ -2,54 +2,79 @@
 
 {% block content %}
 <section class="card">
-  <dl class="facts">
-    <dt>Nama kelas</dt>
-    <dd>{{ class.class_name }}</dd>
-    <dt>Status</dt>
-    <dd>
-      {% if class.is_active %}
-        <span class="badge badge-ok">Aktif</span>
-      {% else %}
-        <span class="badge badge-off">Nonaktif</span>
-      {% endif %}
-    </dd>
-  </dl>
-</section>
-
-<section class="card">
-  <h2>Roster siswa</h2>
-
-  {% if students %}
-  <table class="table">
-    <thead>
-      <tr>
-        <th>NIS</th>
-        <th>Nama</th>
-        <th>Gender</th>
-        <th>Status</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for student in students %}
-      <tr>
-        <td>{{ student.nis or '—' }}</td>
-        <td><a href="{{ url_for('pages.students_detail', student_id=student.id) }}">{{ student.full_name }}</a></td>
-        <td>{{ student.gender or '—' }}</td>
-        <td>
-          {% if student.is_active %}
+  <div class="identity-card">
+    <div>
+      <p class="eyebrow">Rombel</p>
+      <h2 class="identity-title">{{ class.class_name }}</h2>
+      <dl class="facts">
+        <dt>Nama kelas</dt>
+        <dd>{{ class.class_name }}</dd>
+        <dt>Status</dt>
+        <dd>
+          {% if class.is_active %}
             <span class="badge badge-ok">Aktif</span>
           {% else %}
             <span class="badge badge-off">Nonaktif</span>
           {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+        </dd>
+      </dl>
+    </div>
+    <div class="identity-aside">
+      <span class="eyebrow">Roster</span>
+      <p class="muted">{{ students|length }} siswa terdaftar</p>
+      {% if class.is_active %}
+      <div class="identity-actions">
+        <a class="button" href="{{ url_for('pages.attendance_entry', class_id=class.id, date=today) }}">Isi absensi</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Daftar siswa</p>
+      <h2>Roster siswa</h2>
+    </div>
+    <p class="section-note">Siswa aktif dan nonaktif tetap ditampilkan untuk menjaga riwayat.</p>
+  </div>
+
+  {% if students %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>NIS</th>
+          <th>Nama</th>
+          <th>Gender</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+        <tr>
+          <td>{{ student.nis or '—' }}</td>
+          <td><a href="{{ url_for('pages.students_detail', student_id=student.id) }}">{{ student.full_name }}</a></td>
+          <td>{{ student.gender or '—' }}</td>
+          <td>
+            {% if student.is_active %}
+              <span class="badge badge-ok">Aktif</span>
+            {% else %}
+              <span class="badge badge-off">Nonaktif</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% else %}
-  <p class="muted">Belum ada siswa pada kelas ini.</p>
+  <div class="empty-state">
+    <p>Belum ada siswa pada kelas ini.</p>
+  </div>
   {% endif %}
 </section>
 
-<a class="button" href="{{ url_for('pages.classes_list') }}">Kembali ke daftar kelas</a>
+<a class="button button--ghost" href="{{ url_for('pages.classes_list') }}">Kembali ke daftar kelas</a>
 {% endblock %}

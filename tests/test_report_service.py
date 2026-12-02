@@ -116,6 +116,20 @@ def test_monthly_period_handles_december_rollover(db):
     assert (start, end) == ("2026-12-01", "2026-12-31")
 
 
+def test_monthly_period_handles_december_year_9999(db):
+    name, start, end = service(db).resolve_period("monthly", "9999-12-31")
+
+    assert (start, end) == ("9999-12-01", "9999-12-31")
+
+
+def test_weekly_period_rejects_calendar_boundary(db):
+    with pytest.raises(ApiError) as error:
+        service(db).resolve_period("weekly", "9999-12-31")
+
+    assert error.value.code == "validation_error"
+    assert error.value.http_status == 400
+
+
 def test_custom_period_uses_given_range(db):
     name, start, end = service(db).resolve_period(
         "custom", None, "2026-12-01", "2026-12-10"

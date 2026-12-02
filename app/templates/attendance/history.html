@@ -6,73 +6,106 @@
 {% endif %}
 
 <form class="toolbar" method="get" action="{{ url_for('pages.attendance_history') }}">
-  <input type="date" name="start_date" value="{{ filters.start_date or '' }}">
-  <input type="date" name="end_date" value="{{ filters.end_date or '' }}">
-
-  <select name="class_id">
-    <option value="">Semua kelas</option>
-    {% for item in classes %}
-    <option value="{{ item.id }}" {{ 'selected' if filters.class_id == item.id|string else '' }}>
-      {{ item.class_name }}
-    </option>
-    {% endfor %}
-  </select>
-
-  <select name="student_id">
-    <option value="">Semua siswa</option>
-    {% for item in students %}
-    <option value="{{ item.id }}" {{ 'selected' if filters.student_id == item.id|string else '' }}>
-      {{ item.full_name }}
-    </option>
-    {% endfor %}
-  </select>
-
-  <select name="status">
-    <option value="">Semua status</option>
-    {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
-    <option value="{{ status }}" {{ 'selected' if filters.status == status else '' }}>
-      {{ status }}
-    </option>
-    {% endfor %}
-  </select>
-
-  <button type="submit">Terapkan</button>
+  <div class="toolbar-heading">
+    <p class="eyebrow">Filter riwayat</p>
+    <p class="toolbar-hint">Kosongkan filter untuk melihat petunjuk awal.</p>
+  </div>
+  <div class="toolbar-fields">
+    <label class="field">
+      <span>Mulai</span>
+      <input type="date" name="start_date" value="{{ filters.start_date or '' }}">
+    </label>
+    <label class="field">
+      <span>Selesai</span>
+      <input type="date" name="end_date" value="{{ filters.end_date or '' }}">
+    </label>
+    <label class="field">
+      <span>Kelas</span>
+      <select name="class_id">
+        <option value="">Semua kelas</option>
+        {% for item in classes %}
+        <option value="{{ item.id }}" {{ 'selected' if filters.class_id == item.id|string else '' }}>
+          {{ item.class_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Siswa</span>
+      <select name="student_id">
+        <option value="">Semua siswa</option>
+        {% for item in students %}
+        <option value="{{ item.id }}" {{ 'selected' if filters.student_id == item.id|string else '' }}>
+          {{ item.full_name }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Status</span>
+      <select name="status">
+        <option value="">Semua status</option>
+        {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
+        <option value="{{ status }}" {{ 'selected' if filters.status == status else '' }}>
+          {{ status }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+  </div>
+  <div class="toolbar-actions">
+    <button type="submit">Terapkan</button>
+  </div>
 </form>
 
 <section class="card">
-  <h2>Riwayat absensi</h2>
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Jejak catatan</p>
+      <h2>Riwayat absensi</h2>
+    </div>
+    {% if records %}
+    <p class="section-note">{{ records|length }} catatan ditemukan.</p>
+    {% endif %}
+  </div>
 
   {% if records %}
-  <table class="table">
-    <thead>
-      <tr>
-        <th>Tanggal</th>
-        <th>NIS</th>
-        <th>Nama</th>
-        <th>Kelas</th>
-        <th>Status</th>
-        <th>Catatan</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for record in records %}
-      <tr>
-        <td>{{ record.attendance_date }}</td>
-        <td>{{ record.nis or '—' }}</td>
-        <td>{{ record.student_name }}</td>
-        <td>{{ record.class_name }}</td>
-        <td>
-          <span class="badge badge-status-{{ record.status }}">{{ record.status }}</span>
-        </td>
-        <td>{{ record.notes or '—' }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>NIS</th>
+          <th>Nama</th>
+          <th>Kelas</th>
+          <th>Status</th>
+          <th>Catatan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for record in records %}
+        <tr>
+          <td>{{ record.attendance_date }}</td>
+          <td>{{ record.nis or '—' }}</td>
+          <td>{{ record.student_name }}</td>
+          <td>{{ record.class_name }}</td>
+          <td>
+            <span class="badge badge-status-{{ record.status }}">{{ record.status }}</span>
+          </td>
+          <td>{{ record.notes or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% elif filters.start_date or filters.end_date or filters.class_id or filters.student_id or filters.status %}
-  <p class="muted">Tidak ada absensi yang cocok dengan filter.</p>
+  <div class="empty-state">
+    <p>Tidak ada absensi yang cocok dengan filter.</p>
+  </div>
   {% else %}
-  <p class="muted">Pilih filter untuk menampilkan riwayat absensi.</p>
+  <div class="empty-state">
+    <p>Pilih filter untuk menampilkan riwayat absensi.</p>
+  </div>
   {% endif %}
 </section>
 {% endblock %}

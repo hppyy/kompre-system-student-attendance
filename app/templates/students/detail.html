@@ -2,52 +2,87 @@
 
 {% block content %}
 <section class="card">
-  <dl class="facts">
-    <dt>NIS</dt>
-    <dd>{{ student.nis or '—' }}</dd>
-    <dt>Nama</dt>
-    <dd>{{ student.full_name }}</dd>
-    <dt>Gender</dt>
-    <dd>{{ student.gender or '—' }}</dd>
-    <dt>Kelas</dt>
-    <dd>{{ student.class_name }}</dd>
-    <dt>Status</dt>
-    <dd>
+  <div class="identity-card">
+    <div>
+      <p class="eyebrow">Profil siswa</p>
+      <h2 class="identity-title">{{ student.full_name }}</h2>
+      <dl class="facts">
+        <dt>NIS</dt>
+        <dd>{{ student.nis or '—' }}</dd>
+        <dt>Nama</dt>
+        <dd>{{ student.full_name }}</dd>
+        <dt>Gender</dt>
+        <dd>{{ student.gender or '—' }}</dd>
+        <dt>Kelas</dt>
+        <dd>{{ student.class_name }}</dd>
+        <dt>Status</dt>
+        <dd>
+          {% if student.is_active %}
+            <span class="badge badge-ok">Aktif</span>
+          {% else %}
+            <span class="badge badge-off">Nonaktif</span>
+          {% endif %}
+        </dd>
+      </dl>
+    </div>
+    <div class="identity-aside">
+      <span class="eyebrow">Kehadiran</span>
+      <p class="muted">{{ attendance_summary.total }} catatan tersimpan</p>
       {% if student.is_active %}
-        <span class="badge badge-ok">Aktif</span>
-      {% else %}
-        <span class="badge badge-off">Nonaktif</span>
+      <div class="identity-actions">
+        <a class="button"
+           href="{{ url_for('pages.attendance_entry', class_id=student.class_id, date=today) }}">
+          Isi absensi
+        </a>
+      </div>
       {% endif %}
-    </dd>
-  </dl>
+    </div>
+  </div>
 </section>
 
 <section class="card">
-  <h2>Ringkasan absensi</h2>
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Rekap pribadi</p>
+      <h2>Ringkasan absensi</h2>
+    </div>
+    <p class="section-note">Total dihitung dari seluruh catatan absensi siswa ini.</p>
+  </div>
 
   {% if attendance_summary.total %}
-  <table class="table">
-    <thead>
-      <tr>
-        <th>Status</th>
-        <th class="num">Jumlah</th>
-        <th class="num">Persentase</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr><td>Hadir</td><td class="num">{{ attendance_summary.hadir }}</td><td class="num">{{ attendance_summary.percentage.hadir }}%</td></tr>
-      <tr><td>Izin</td><td class="num">{{ attendance_summary.izin }}</td><td class="num">{{ attendance_summary.percentage.izin }}%</td></tr>
-      <tr><td>Sakit</td><td class="num">{{ attendance_summary.sakit }}</td><td class="num">{{ attendance_summary.percentage.sakit }}%</td></tr>
-      <tr><td>Alpa</td><td class="num">{{ attendance_summary.alpa }}</td><td class="num">{{ attendance_summary.percentage.alpa }}%</td></tr>
-    </tbody>
-    <tfoot>
-      <tr><th>Total</th><th class="num">{{ attendance_summary.total }}</th><th></th></tr>
-    </tfoot>
-  </table>
+  <div class="mini-stat-grid">
+    <div class="mini-stat mini-hadir"><span>Hadir</span><strong>{{ attendance_summary.hadir }}</strong></div>
+    <div class="mini-stat mini-izin"><span>Izin</span><strong>{{ attendance_summary.izin }}</strong></div>
+    <div class="mini-stat mini-sakit"><span>Sakit</span><strong>{{ attendance_summary.sakit }}</strong></div>
+    <div class="mini-stat mini-alpa"><span>Alpa</span><strong>{{ attendance_summary.alpa }}</strong></div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th class="num">Jumlah</th>
+          <th class="num">Persentase</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Hadir</td><td class="num">{{ attendance_summary.hadir }}</td><td class="num">{{ attendance_summary.percentage.hadir }}%</td></tr>
+        <tr><td>Izin</td><td class="num">{{ attendance_summary.izin }}</td><td class="num">{{ attendance_summary.percentage.izin }}%</td></tr>
+        <tr><td>Sakit</td><td class="num">{{ attendance_summary.sakit }}</td><td class="num">{{ attendance_summary.percentage.sakit }}%</td></tr>
+        <tr><td>Alpa</td><td class="num">{{ attendance_summary.alpa }}</td><td class="num">{{ attendance_summary.percentage.alpa }}%</td></tr>
+      </tbody>
+      <tfoot>
+        <tr><th>Total</th><th class="num">{{ attendance_summary.total }}</th><th></th></tr>
+      </tfoot>
+    </table>
+  </div>
   {% else %}
-  <p class="muted">Belum ada catatan absensi untuk siswa ini.</p>
+  <div class="empty-state">
+    <p>Belum ada catatan absensi untuk siswa ini.</p>
+  </div>
   {% endif %}
 </section>
 
-<a class="button" href="{{ url_for('pages.students_list') }}">Kembali ke daftar siswa</a>
+<a class="button button--ghost" href="{{ url_for('pages.students_list') }}">Kembali ke daftar siswa</a>
 {% endblock %}

@@ -1,6 +1,6 @@
 # Arsitektur - School Student Attendance Management System
 
-Status: **Phase 13**. Dokumen ini menjelaskan **kode yang benar-benar ada** di repository, bukan hanya desain awal. Bila ada perbedaan dengan `docs/phase-1-design.md`, rujukan yang berlaku adalah kode dan `docs/implementation-notes.md`.
+Status: **Phase 14**. Dokumen ini menjelaskan **kode yang benar-benar ada** di repository, bukan hanya desain awal. Bila ada perbedaan dengan `docs/phase-1-design.md`, rujukan yang berlaku adalah kode dan `docs/implementation-notes.md`.
 
 Cakupan: **siswa sekolah** (kelas seperti VII-A, VIII-B, X-1). Tidak ada NIM, fakultas, program studi, atau KRS.
 
@@ -274,7 +274,7 @@ python -m flask --app app run
 
 | Lapisan | Hasil |
 |---|---|
-| Suite pytest | **454 test, 24 file, semuanya lulus** |
+| Suite pytest | **467 test, 24 file, semuanya lulus** |
 | QA black-box Phase 11 | **168/168 pemeriksaan lulus**, server asli + DB temporer, 0 traceback/500 |
 | Docker Phase 12 | build sukses, container healthy, CRUD smoke, data bertahan setelah restart dan penggantian container |
 

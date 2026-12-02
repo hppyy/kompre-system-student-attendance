@@ -131,6 +131,22 @@ def test_update_class_can_reactivate(db, make_class):
     assert updated["is_active"] is True
 
 
+def test_deactivate_class_with_active_students_is_rejected(
+    db, make_class, make_student
+):
+    class_id = make_class("VII-A")
+    make_student(class_id=class_id)
+
+    with pytest.raises(ApiError) as error:
+        service(db).update(class_id, {"is_active": False})
+
+    assert error.value.code == "class_not_empty"
+    assert error.value.http_status == 409
+    assert db.execute(
+        "SELECT is_active FROM classes WHERE id = ?", (class_id,)
+    ).fetchone()["is_active"] == 1
+
+
 def test_update_class_to_other_existing_name_is_rejected(db, make_class):
     make_class("VII-A")
     second = make_class("VIII-B")

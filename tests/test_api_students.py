@@ -121,7 +121,7 @@ def test_delete_without_history_returns_deleted(client, class_id):
     assert response.get_json() == {"id": created["id"], "deleted": True}
 
 
-def test_delete_with_history_returns_deactivated(client, class_id, app):
+def test_delete_with_history_returns_conflict(client, class_id, app):
     created = create(client, class_id).get_json()
     with app.app_context():
         from app.database import get_db
@@ -137,8 +137,9 @@ def test_delete_with_history_returns_deactivated(client, class_id, app):
 
     response = client.delete(f"/api/students/{created['id']}")
 
-    assert response.status_code == 200
-    assert response.get_json() == {"id": created["id"], "deactivated": True}
+    assert response.status_code == 409
+    assert response.get_json()["error"]["code"] == "student_has_attendance"
+    assert client.get(f"/api/students/{created['id']}").get_json()["is_active"] is True
 
 
 def test_delete_unknown_returns_404(client):

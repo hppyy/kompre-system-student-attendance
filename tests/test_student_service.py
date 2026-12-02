@@ -303,6 +303,19 @@ def test_update_student_can_deactivate(db, make_class, make_student):
     assert updated["is_active"] is False
 
 
+def test_update_student_cannot_reactivate_in_inactive_class(
+    db, make_class, make_student
+):
+    inactive_class = make_class("VIII-B", is_active=0)
+    student_id = make_student(class_id=inactive_class, is_active=0)
+
+    with pytest.raises(ApiError) as error:
+        service(db).update(student_id, {"is_active": True})
+
+    assert error.value.code == "inactive_reference"
+    assert error.value.http_status == 400
+
+
 def test_update_unknown_student_returns_404(db):
     with pytest.raises(ApiError) as error:
         service(db).update(999999, {"full_name": "Ayu"})
@@ -313,19 +326,22 @@ def test_update_unknown_student_returns_404(db):
 # ---------------------------------------------------------------- delete
 
 
-def test_delete_student_with_history_is_deactivated(
-    db, make_class, make_student, make_attendance
+@pytest.mark.parametrize("active", [True, False])
+def test_delete_student_with_history_is_rejected(
+    db, make_class, make_student, make_attendance, active
 ):
     class_id = make_class()
     student_id = make_student(class_id=class_id)
     make_attendance(student_id, class_id)
 
-    result = service(db).delete(student_id)
-
-    assert result == {"id": student_id, "deactivated": True}
+    service(db).update(student_id, {"is_active": active})
+    with pytest.raises(ApiError) as error:
+        service(db).delete(student_id)
+    assert error.value.http_status == 409
     assert db.execute(
         "SELECT is_active FROM students WHERE id = ?", (student_id,)
-    ).fetchone()["is_active"] == 0
+    ).fetchone()["is_active"] == int(active)
+    assert db.execute("SELECT COUNT(*) FROM attendance").fetchone()[0] == 1
 
 
 def test_delete_student_without_history_removes_row(db, make_class, make_student):
