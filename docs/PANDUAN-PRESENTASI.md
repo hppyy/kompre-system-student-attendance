@@ -1,569 +1,500 @@
-# Panduan Presentasi - School Student Attendance Management System
+# Panduan Presentasi — Buku Absen Sekolah
 
-**Untuk:** presentasi komprehensif proyek akademik
-**Status:** Phase 13, disusun dari implementasi dan hasil test yang benar-benar dijalankan
-**Cakupan:** siswa sekolah (VII-A, VIII-B, X-1) - **bukan** mahasiswa. Tidak ada NIM, fakultas, program studi, atau KRS.
+Status: diperbarui pada 3 Desember 2026 sesuai implementasi proyek absensi siswa
+saat ini. Panduan untuk demonstrasi langsung **10–15 menit**. Gunakan aplikasi
+dan output yang benar-benar dijalankan; jangan mengarang hasil test, build
+Docker, data pengguna, atau kontribusi pengerjaan.
 
-> Dokumen ini **tidak memuat screenshot**. Semua tampilan yang disebut harus diperlihatkan langsung dari aplikasi yang berjalan. Angka test dan Docker berasal dari eksekusi nyata yang tercatat di `docs/phase-log.md`; jangan mengarang hasil baru.
+## 1. Tujuan presentasi
 
----
+Menjelaskan bahwa proyek ini memiliki alur yang lengkap:
 
-## 1. Satu halaman yang wajib dihafal
+- Aplikasi pengelolaan kelas/rombel, siswa, absensi, riwayat, rekap, dan laporan.
+- Aturan satu absensi per siswa per tanggal dan empat status yang valid.
+- Riwayat tetap terjaga ketika siswa dinonaktifkan.
+- REST API JSON dengan validasi server dan penanganan error.
+- OOP melalui entity, service, repository, dan exception.
+- Pengujian otomatis, Docker, dokumentasi, dan repository Git yang nyata.
 
-| Pertanyaan | Jawaban singkat |
-|---|---|
-| Masalah apa yang diselesaikan? | Mencatat absensi harian siswa sekolah, riwayat, rekap, dan laporan periode dengan empat status: `hadir`, `izin`, `sakit`, `alpa`. |
-| Stack? | Python 3.12, Flask, SQLite, HTML/CSS/vanilla JS, REST JSON, pytest, Docker. |
-| Arsitektur? | Route tipis → service (aturan bisnis) → repository (SQL) → SQLite; entity dataclass hanya data. |
-| Tabel? | `classes`, `students`, `attendance`; FK `ON DELETE RESTRICT`; satu absensi per siswa per hari. |
-| Snapshot? | `attendance.class_id` menyimpan kelas saat absensi dicatat, sehingga pindah kelas tidak mengubah sejarah. |
-| Endpoint? | 18 endpoint `/api`: kelas 5, siswa 5, absensi 7 (tanpa DELETE), dashboard 1. |
-| Test? | **454 test / 24 file lulus**, QA black-box **168/168**, build + smoke Docker berhasil. |
-| Limitasi utama? | Tanpa login/role, SQLite satu penulis, Flask development server, tanpa NISN/tahun ajaran/riwayat kenaikan kelas. |
+Lingkupnya **siswa sekolah**, bukan mahasiswa. Tidak ada NIM, fakultas, KRS,
+NISN, tahun ajaran, atau beberapa sesi absensi per hari.
 
-Kalimat pembuka yang disarankan:
+## 2. Persiapan sebelum masuk
 
-> "Saya membangun aplikasi absensi untuk **siswa sekolah**, bukan mahasiswa. Fokusnya satu alur yang utuh: kelola kelas dan siswa, catat absensi harian, jaga riwayat, lalu hasilkan rekap dan laporan. Saya akan menunjukkan implementasi, invariant yang dijaga, dan bukti pengujiannya."
+1. Pastikan Python 3.12, virtualenv, dan dependency sudah tersedia. Jalankan
+   perintah dari root repository.
 
----
+   ```powershell
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   .\.venv\Scripts\python.exe -m pytest -o addopts="" -q
+   ```
 
-## 2. Persiapan sebelum presentasi
+   Hasil full suite terakhir yang tercatat sebelum commit `fa5afd6` adalah
+   **468 passed in 52.66s**. Pemeriksaan terarah setelah penulisan dokumentasi
+   OOP menghasilkan **146 passed in 11.58s**. Keduanya adalah catatan eksekusi
+   sebelumnya; gunakan output aktual jika menjalankan ulang.
 
-### 2.1 Perangkat dan dependensi
+2. Siapkan **database demo terpisah**, bukan database pengguna:
 
-Dari root repository:
+   ```powershell
+   $env:DATABASE = "$PWD\instance\demo-presentasi.db"
+   $env:FLASK_DEBUG = "0"
+   .\.venv\Scripts\python.exe -m flask --app app init-db
+   .\.venv\Scripts\python.exe run.py
+   ```
 
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pytest -o addopts="" -q
-```
+   Buka `http://127.0.0.1:5000/`. Jalankan `init-db` sebelum startup pertama;
+   `run.py` tidak otomatis membuat skema. Environment ini berlaku pada terminal
+   tersebut. Hentikan server lama lebih dahulu jika port 5000 sedang digunakan.
 
-Hasil yang harus terlihat: **454 passed**. Jika jumlahnya berbeda, jangan mengklaim 454; periksa perubahan kode atau environment.
+3. Siapkan browser, editor kode, dan terminal kedua untuk API/test. Di terminal
+   API, tentukan alamat server:
 
-### 2.2 Database demo terpisah
+   ```powershell
+   $base = "http://127.0.0.1:5000"
+   ```
 
-Gunakan database demo, **jangan** memakai `instance/attendance.db` yang berisi data pengembangan.
+4. Siapkan tab dashboard, kelas, siswa, isi absensi, riwayat, rekap, dan laporan.
+   Gunakan tanggal hari ini atau lampau karena pencatatan masa depan ditolak.
 
-```powershell
-$env:DATABASE = "$PWD\instance\demo-presentasi.db"
-$env:FLASK_DEBUG = "0"
-.\.venv\Scripts\python.exe -m flask --app app init-db
-.\.venv\Scripts\python.exe run.py
-```
+5. Opsional: build image sebelum presentasi agar tidak menunggu unduhan:
 
-Buka <http://127.0.0.1:5000>. Health check: <http://127.0.0.1:5000/health>.
+   ```powershell
+   docker build -t student-attendance-system .
+   ```
 
-Untuk memulai demo dari nol, hentikan server lalu hapus **hanya** file demo:
+6. Setelah demo, hentikan server. Hanya jika data demo sudah tidak diperlukan,
+   hapus file demo secara spesifik dan bersihkan environment terminal:
 
-```powershell
-Remove-Item .\instance\demo-presentasi.db
-```
+   ```powershell
+   Remove-Item .\instance\demo-presentasi.db
+   Remove-Item Env:DATABASE
+   ```
 
-**Jangan** menghapus `instance/attendance.db`, karena itu database pengembangan, bukan database demo.
+   Jangan menghapus `instance/attendance.db` atau database berisi data nyata.
+   Demo berikutnya pada file baru memerlukan `init-db` lagi.
 
-### 2.3 Jika port 5000 dipakai
+## 3. Alokasi waktu 15 menit
 
-```powershell
-$env:DATABASE = "$PWD\instance\demo-presentasi.db"
-.\.venv\Scripts\python.exe -m flask --app app run --port 5001
-```
-
-Ganti URL demo menjadi port 5001.
-
-### 2.4 Docker (opsional)
-
-Jika waktu memungkinkan dan Docker tersedia:
-
-```bash
-docker build -t student-attendance-system .
-docker volume create attendance_data
-docker run -d --name attendance -p 5000:5000 -v attendance_data:/app/instance -e SECRET_KEY=ganti-di-lingkungan-nyata student-attendance-system
-```
-
-Jangan mengklaim Docker berjalan bila Docker tidak tersedia. Bukti Phase 12 boleh disebut sebagai hasil verifikasi sebelumnya, bukan demo live.
-
-### 2.5 Tab yang disiapkan
-
-1. `/` - dashboard
-2. `/classes` - kelas
-3. `/students` - siswa
-4. `/attendance` - input absensi
-5. `/attendance/history` - riwayat
-6. `/recap` - rekap
-7. `/report` - laporan
-8. Editor kode: `app/schema.sql`, `app/services/attendance_service.py`, `tests/test_schema.py`
-
----
-
-## 3. Alokasi waktu (20 menit)
-
-| Menit | Bagian | Isi |
+| Waktu | Bagian | Yang ditunjukkan |
 |---|---|---|
-| 0-2 | Pembukaan | masalah, scope siswa sekolah, tujuan demo |
-| 2-5 | Arsitektur | alur request, layer, OOP composition |
-| 5-8 | Database dan aturan | ERD, constraint, snapshot, soft deactivate |
-| 8-16 | Demo langsung | kelas → siswa → absensi → riwayat → dashboard → rekap → laporan |
-| 16-18 | Keamanan dan test | validasi, error, 454 test, QA, Docker |
-| 18-20 | Penutup dan Q&A | limitasi, rencana produksi, pertanyaan |
+| 0–1 menit | Pembuka | Tujuan, lingkup sekolah, stack |
+| 1–3 menit | Demo aplikasi | Kelas → siswa → absensi → riwayat/rekap |
+| 3–5 menit | Dasar pemrograman | Variabel, tipe, kondisi, loop, fungsi, list/dict |
+| 5–7 menit | OOP | Entity immutable, service, repository, exception, composition |
+| 7–10 menit | API dan error | JSON, HTTP, validasi, hapus ber-riwayat |
+| 10–12 menit | Docker | Build, run, healthcheck, named volume |
+| 12–14 menit | Test dan kegagalan | Test fokus, duplikat, bulk atomik |
+| 14–15 menit | Penutup | Batasan, pembelajaran, repository |
 
-Untuk presentasi 10-15 menit: lewati Docker live dan satu bagian rekap, tetapi tetap sebutkan hasil test. Jangan mempercepat demo dengan mengorbankan penjelasan invariant.
+Untuk 10 menit, persiapkan sebagian data demo sebelumnya, ringkas penjelasan
+kode, dan tampilkan satu bukti per bagian. Nyatakan data mana yang sudah
+disiapkan. Hindari menunggu build Docker selama presentasi singkat.
 
----
+## 4. Script per bagian
 
-## 4. Naskah dan alur presentasi
+### 0–1 menit — Pembuka
 
-### 4.1 Pembukaan (2 menit)
+Ucapkan:
 
-Poin yang disampaikan:
+> Proyek ini adalah Buku Absen Sekolah untuk mengelola kelas, siswa, dan
+> kehadiran harian. Saya menggunakan Python 3.12, Flask, SQLite, HTML/CSS,
+> JavaScript vanilla, pytest, dan Docker. Fokusnya adalah alur yang lengkap:
+> pencatatan, validasi, riwayat, rekap, API, serta pengujian.
 
-1. Ini sistem **siswa sekolah**, contoh kelas VII-A/VIII-B/X-1.
-2. Empat status: `hadir`, `izin`, `sakit`, `alpa`.
-3. Satu record per siswa per hari.
-4. Tujuan: alur operator dari data master sampai laporan, dengan histori yang tidak hilang.
+Tunjukkan repository dan `README.md` secara singkat:
+<https://github.com/hppyy/kompre-system-student-attendance>.
 
-Jangan mulai dengan daftar teknologi. Mulai dari masalah dan alur kerja.
+### 1–3 menit — Demo aplikasi
 
-### 4.2 Arsitektur (3 menit)
+Gunakan database demo kosong untuk angka berikut. Jika sudah berisi data,
+sesuaikan penjelasan dengan hasil aktual.
 
-Tunjukkan `docs/architecture.md` atau diagram:
+1. Buka dashboard; tunjukkan ringkasan awal.
+2. Buka **Kelas**, tambahkan `VII-A Demo`.
+3. Buka **Siswa**, tambahkan `Ayu Demo` dan `Budi Demo` ke kelas itu.
+   NIS boleh dikosongkan; nama ini adalah data simulasi.
+4. Buka **Isi absensi**, pilih kelas dan tanggal hari ini, lalu tampilkan roster.
+5. Pilih Ayu `hadir` dan Budi `izin`, kemudian simpan.
+6. Tunjukkan pesan sukses dan buka **Riwayat**: ada dua catatan.
+7. Buka kembali kelas/tanggal yang sama. Ubah Budi menjadi `sakit`, lalu simpan.
+8. Tunjukkan riwayat tetap dua catatan, bukan tiga. Ini pembaruan melalui upsert.
+9. Pada dashboard/rekap untuk tanggal yang sama: total 2, `hadir` 1,
+   `sakit` 1, `izin` 0, `alpa` 0. Persentase hadir 50% dari catatan tersimpan.
+10. Buka **Laporan**, pilih periode yang mencakup tanggal demo, lalu tunjukkan
+    tombol **Cetak**. Batalkan dialog cetak jika tidak perlu mencetak.
 
-```text
-Browser → Flask routes → services → repositories → SQLite
+Jelaskan bahwa form tambah kelas/siswa direset setelah sukses. Setelah simpan
+absensi, pilih kembali kelas/tanggal untuk memeriksa atau mengoreksi. Isian
+dipertahankan saat aksi gagal agar dapat diperbaiki.
+
+### 3–5 menit — Dasar pemrograman
+
+Tunjukkan potongan kode yang relevan, bukan seluruh file.
+
+**Variabel dan tipe data** — `app/models/entities.py`:
+
+```python
+id: int
+full_name: str
+class_id: int
+is_active: bool
+nis: str | None
 ```
 
-Jelaskan:
+- `int` untuk ID, `str` untuk nama/status/tanggal ISO.
+- `bool` untuk status aktif, `None` untuk data opsional.
+- Dictionary untuk payload API dan banyak hasil query.
+- Type hint menjelaskan tipe; validasi runtime tetap dilakukan service/helper.
 
-- Route hanya parse request dan format response.
-- Service memegang aturan bisnis: status, duplikat, kecocokan kelas, tanggal, rekap.
-- Repository memegang seluruh SQL dengan parameter `?`.
-- Entity (`SchoolClass`, `Student`, `Attendance`) adalah dataclass beku tanpa query/validasi.
-- Satu koneksi SQLite per request; FK diaktifkan di setiap koneksi; koneksi ditutup saat teardown.
-- Form memakai `fetch()` ke API, sehingga validasi tetap di server, bukan diduplikasi di JavaScript.
+**Kondisi dan operator** — `app/errors.py`, fungsi `as_int()`:
 
-Jika ditanya OOP/inheritance: jelaskan bahwa proyek memakai **composition**, bukan inheritance. Tidak ada hierarki domain yang membutuhkan polymorphism. OOP terlihat dari enkapsulasi koneksi dan tanggung jawab, bukan dari banyak class turunan.
+```python
+if value is None or isinstance(value, bool):
+    raise validation_error(field, f"{label} wajib berupa bilangan bulat.")
 
-### 4.3 Database dan invariant (3 menit)
-
-Tunjukkan `app/schema.sql`:
-
-- `classes.class_name` unik global.
-- `students.nis` unik parsial (hanya bila tidak NULL); `gender` hanya `L`/`P`.
-- `attendance.status` di-`CHECK` tepat empat nilai.
-- `UNIQUE (student_id, attendance_date)`.
-- Semua FK `ON DELETE RESTRICT`.
-- `attendance.class_id` adalah snapshot.
-
-Tekankan pertahanan duplikat berlapis: service memeriksa, database constraint menjamin, `IntegrityError` menjadi **409**.
-
-### 4.4 Demo (8 menit)
-
-Langkah rinci ada di bagian 5. Saat demo, ucapkan **apa yang sedang dibuktikan**, bukan sekadar "klik ini":
-
-- "Saya tambah kelas; nama duplikat akan ditolak."
-- "Saya simpan roster; ini upsert, bukan insert yang membuat duplikat."
-- "Saya koreksi status; record yang sama diperbarui, bukan ditambah."
-- "Saya pindah kelas lewat API; histori lama tetap menunjuk kelas lama."
-
-### 4.5 Test, keamanan, dan Docker (2 menit)
-
-- 454 test, 24 file; test memakai database temporer per test.
-- QA black-box 168/168 pada server asli.
-- SQL selalu parameterized; XSS diuji; mass assignment diuji; debug mati secara default; error API tidak membocorkan stack trace.
-- Docker: image non-root, healthcheck, named volume; data bertahan setelah restart dan penggantian container.
-
-### 4.6 Penutup (1-2 menit)
-
-Sampaikan dengan jujur:
-
-- Sistem ini alat operator tunggal di jaringan lokal.
-- Belum ada autentikasi/HTTPS/WSGI produksi.
-- SQLite single-writer.
-- Langkah produksi: auth/role, WSGI server, HTTPS, backup rutin, migration framework.
-- Yang sudah terbukti: alur utama, invariant, test, QA, dan Docker.
-
----
-
-## 5. Demo langkah demi langkah
-
-Gunakan tanggal **hari ini** (atau tanggal lampau), karena pencatatan absensi menolak tanggal masa depan. Data contoh di bawah cukup kecil agar cepat.
-
-### Langkah 0 - Kondisi awal
-
-Buka `/`. Jika database demo baru:
-
-- Kelas aktif **0**
-- Siswa aktif **0**
-- Absensi tercatat **0**
-- Belum tercatat **0**
-
-Sebutkan bahwa dashboard dihitung dari database, bukan angka statis.
-
-### Langkah 1 - Tambah kelas
-
-Buka `/classes`.
-
-1. Isi "Nama Kelas": `VII-A` → Simpan.
-2. Isi `VIII-B` → Simpan.
-3. Coba isi `VII-A` lagi → harus muncul pesan error duplikat (409), bukan baris baru.
-
-Yang harus terlihat: dua baris kelas dengan status **Aktif** dan jumlah siswa aktif 0.
-
-### Langkah 2 - Tambah siswa
-
-Buka `/students`.
-
-Tambahkan:
-
-| NIS | Nama lengkap | Gender | Kelas |
-|---|---|---|---|
-| `2026001` | Ayu Lestari | P | VII-A |
-| (kosong) | Budi Santoso | L | VII-A |
-| `2026002` | Citra Dewi | P | VIII-B |
-
-Poin yang dibuktikan:
-
-- NIS opsional: Budi tidak punya NIS.
-- NIS unik: coba `2026001` lagi → error 409.
-- Kelas harus aktif dan ada.
-
-Buka `/classes` lagi: VII-A menampilkan 2 siswa aktif, VIII-B 1 siswa aktif.
-
-### Langkah 3 - Catat absensi VII-A
-
-Buka `/attendance`, pilih kelas `VII-A` dan tanggal hari ini, klik **Tampilkan roster**.
-
-Isi:
-
-- Ayu Lestari → `hadir`, catatan `Hadir tepat waktu`
-- Budi Santoso → `alpa`, catatan `Tanpa keterangan`
-- Citra tidak ada di roster karena kelas berbeda.
-
-Klik **Simpan absensi**. Pesan yang harus muncul:
-
-```text
-Tersimpan: 2 (baru 2, diperbarui 0).
+if number < minimum:
+    raise validation_error(field, f"{label} minimal {minimum}.")
 ```
 
-Buka `/attendance/history`, filter kelas VII-A dan tanggal hari ini: dua record.
+Boolean sengaja ditolak karena `bool` merupakan turunan `int` di Python.
+Operator `or`, `is`, dan `<` menentukan apakah input dapat diproses.
 
-### Langkah 4 - Simpan ulang (upsert, bukan duplikat)
+**Loop, list, set, dictionary** — `AttendanceService.save_roster()`:
 
-Kembali ke `/attendance`, kelas VII-A, tanggal yang sama. Roster menampilkan status tersimpan.
+```python
+rows: list[dict[str, Any]] = []
+seen_students: set[int] = set()
 
-Ubah Budi menjadi `sakit`, biarkan Ayu tetap `hadir` (atau hanya pilih Budi), lalu simpan.
-
-Pesan yang harus muncul kurang lebih:
-
-```text
-Tersimpan: ... (baru 0, diperbarui ...).
+for index, entry in enumerate(entries):
+    # Validasi setiap entri sebelum dikumpulkan untuk disimpan.
+    ...
 ```
 
-Yang dibuktikan:
+Potongan ini diringkas; buka kode lengkap untuk menunjukkan `seen_students`
+mencegah siswa berulang dalam satu payload dan `rows` menampung data tervalidasi.
 
-- Record siswa+tanggal yang sama diperbarui di tempat.
-- Tidak ada baris kedua.
-- `id` dan `created_at` tetap; `updated_at` berubah.
+**Fungsi** — tunjukkan `as_status()` atau `as_int()` di `app/errors.py`.
+Helper dipakai ulang, sedangkan aturan yang memerlukan data tersimpan berada
+di service. Empat status yang diterima: `hadir`, `izin`, `sakit`, `alpa`.
 
-### Langkah 5 - Riwayat dan koreksi
+### 5–7 menit — OOP
 
-Buka `/attendance/history`:
+Buka `app/models/entities.py`, `app/services/attendance_service.py`, dan
+`app/errors.py`. Penjelasan lengkap tersedia di [OOP_EXPLANATION.md](OOP_EXPLANATION.md).
 
-- Filter kelas VII-A → dua record.
-- Filter status `sakit` → hanya Budi.
-- Filter tanggal/rentang → batas inklusif.
-- Urutan kronologis (`attendance_date`, lalu `id`).
+**Class dan object**
 
-Jelaskan: koreksi tidak menghapus record. Tidak ada tombol hapus absensi; API `DELETE` mengembalikan 405.
+```python
+from app.models import SchoolClass
 
-### Langkah 6 - Dashboard
+kelas = SchoolClass(
+    id=1, class_name="VII-A", is_active=True,
+    created_at="2026-12-02T00:00:00Z",
+    updated_at="2026-12-02T00:00:00Z",
+)
+print(kelas.class_name)
+```
 
-Buka `/`, isi **Tanggal** = hari ini, klik Tampilkan.
+`SchoolClass` adalah class; `kelas` adalah object. Contoh ini hanya membuat
+object dalam memori, tidak menyimpan kelas ke database.
 
-Yang harus terlihat:
+**Encapsulation dan immutable**
 
-- Kelas aktif 2 dari 2.
-- Siswa aktif 3 dari 3.
-- Absensi tercatat 2.
-- Belum tercatat 1 (Citra, kelas VIII-B).
-- Status: `hadir` 1, `sakit` 1, `izin` 0, `alpa` 0.
+Entity memakai `@dataclass(frozen=True)`. Assignment biasa seperti
+`kelas.class_name = "VIII-A"` menimbulkan `FrozenInstanceError`. Entity hanya
+merepresentasikan data; validasi bisnis tidak berada di constructor dataclass.
+Perubahan data aplikasi dikoordinasikan service dan disimpan repository.
 
-Jelaskan: daftar "belum tercatat" dan angkanya berasal dari satu query `NOT EXISTS`, jadi tidak mungkin berbeda.
+**Inheritance**
 
-Coba juga rentang tanggal: kolom "Belum tercatat" berisi `-` karena tidak punya satu acuan hari.
+```python
+class ApiError(Exception):
+    ...
+```
 
-### Langkah 7 - Rekap
+`ApiError` mewarisi mekanisme exception Python dan menambahkan kode error,
+pesan, status HTTP, serta rincian field. Ini contoh inheritance nyata.
 
-Buka `/recap`, pilih rentang hari ini sampai hari ini (atau awal bulan sampai hari ini), tanpa filter kelas.
+**Composition dan batas polymorphism**
 
-Yang harus terlihat:
+```python
+self.attendance = AttendanceRepository(connection)
+self.students = StudentRepository(connection)
+self.classes = ClassRepository(connection)
+```
 
-- Total 2.
-- `hadir` 1, `sakit` 1, `izin` 0, `alpa` 0.
-- Persentase konsisten (50% dan 50% bila total 2).
-- Rekap per siswa Ayu dan Budi masing-masing total 1.
+`AttendanceService` **memiliki** repository, bukan mewarisinya. Inilah composition.
+Proyek tidak memakai subclass untuk hadir/izin/sakit/alpa atau override method
+domain seperti transaksi masuk/keluar. Jangan mengklaim pola itu ada.
+`ApiError` dapat diperlakukan sebagai `Exception`, tetapi bukan contoh
+polymorphism domain dengan beberapa implementasi perilaku.
 
-Filter kelas VII-A → angka tetap 2. Filter kelas VIII-B → total 0.
+`ClassRepository` menggunakan `SchoolClass.from_row()`. Repository siswa dan
+absensi terutama mengembalikan dictionary; jangan menyebut semua hasil query
+selalu berupa entity.
 
-### Langkah 8 - Laporan periode dan cetak
+Bukti: `test_school_class_from_row` dan `test_entities_are_immutable` pada
+`tests/test_entities.py`.
 
-Buka `/report`:
+### 7–10 menit — API, JSON, validasi, dan error
 
-1. Pilih `Bulanan`, tanggal acuan hari ini → total bulan berjalan = 2.
-2. Pilih `Mingguan` → rentang Senin-Minggu yang memuat hari ini.
-3. Pilih `Kustom`, isi tanggal awal dan akhir yang sama → satu hari, inklusif.
-4. Klik **Cetak** → dialog print browser; navigasi dan form disembunyikan oleh CSS cetak.
+Tunjukkan `app/routes/api_attendance.py`, `app/errors.py`, serta
+`app/services/student_service.py`.
 
-Jelaskan: laporan per kelas memakai `attendance.class_id` (snapshot), sehingga siswa yang pindah kelas tidak memindahkan absensi lama.
+```text
+Request JSON → Flask route → Service → Repository → SQLite
+                                ↓
+                       ApiError bila ditolak
+                                ↓
+                    Handler → JSON + status HTTP
+```
 
-### Langkah 9 - Aturan hapus (pilih salah satu, jangan merusak demo)
+Halaman GET dirender oleh Flask/Jinja. Aksi form menggunakan Fetch API;
+tidak semua pembukaan halaman akan terlihat pada filter Fetch/XHR.
 
-**Opsi A - kelas masih berisi siswa aktif:**
-
-Di `/classes`, klik **Hapus** pada VII-A, konfirmasi. Harus muncul pesan:
-
-> Kelas masih memiliki siswa aktif. Pindahkan atau nonaktifkan siswa terlebih dahulu.
-
-Ini membuktikan **409** `class_not_empty` dan mencegah roster menggantung.
-
-**Opsi B - siswa punya histori:**
-
-Di `/students`, klik **Hapus** pada Ayu, konfirmasi. Siswa menjadi **Nonaktif**, bukan terhapus. Centang "Tampilkan nonaktif" untuk melihatnya; buka detail/riwayat untuk membuktikan absensi lama tetap ada.
-
-Jangan menghapus kelas/siswa yang akan dipakai langkah berikutnya. Lakukan di akhir.
-
-### Langkah 10 - Bukti API (opsional, 1 menit)
-
-Dari PowerShell:
+**Demo GET dari terminal kedua:**
 
 ```powershell
-Invoke-RestMethod "http://127.0.0.1:5000/api/dashboard?date=$(Get-Date -Format yyyy-MM-dd)" |
-  ConvertTo-Json -Depth 5
-```
-
-atau:
-
-```powershell
+$base = "http://127.0.0.1:5000"
 $today = Get-Date -Format yyyy-MM-dd
-Invoke-RestMethod "http://127.0.0.1:5000/api/attendance/recap?start_date=$today&end_date=$today" |
-  ConvertTo-Json -Depth 5
+Invoke-RestMethod "$base/api/dashboard?date=$today" | ConvertTo-Json -Depth 6
+Invoke-RestMethod "$base/api/students" | ConvertTo-Json -Depth 6
 ```
 
-Tunjukkan response JSON dan envelope error. Untuk error, jelaskan tanpa harus memicu:
-
-- `DELETE /api/attendance/1` → 405.
-- Body bukan JSON → 415.
-- Duplikat absensi → 409.
-- Id tidak ada → 404.
-- Validasi → 400 dengan `fields`.
-
-### Langkah 11 - Snapshot kelas (opsional, jika ditanya)
-
-Pindahkan Budi dari VII-A ke VIII-B lewat API:
+**Demo validasi nama kelas kosong:**
 
 ```powershell
-Invoke-RestMethod -Method Put `
-  -Uri "http://127.0.0.1:5000/api/students/2" `
-  -ContentType "application/json" `
-  -Body '{"class_id": 2}'
+curl.exe -i -X POST "$base/api/classes" `
+  -H "Content-Type: application/json" --data-binary '{}'
 ```
 
-Lalu buka rekap VII-A untuk tanggal absensi lama: record Budi tetap di VII-A. Rekap VIII-B tidak menambahkan record lama. Ini membuktikan snapshot, bukan "kelas siswa saat ini".
+Tunjukkan status 400 dan objek `error` pada output aktual. Respons sukses
+mengikuti endpoint, bukan envelope inventaris `success/message/data`.
 
-Gunakan id yang benar dari response; jangan menebak. Jangan lakukan ini jika demo akan dilanjutkan dengan data tersebut.
+**Demo perlindungan riwayat:**
 
----
+1. Buka daftar siswa dan klik **Hapus** pada Ayu Demo yang sudah tercatat.
+2. Tunjukkan dialog merah, konfirmasi, lalu error **HTTP 409**.
+3. Pastikan siswa masih aktif dan riwayatnya tetap ada.
+4. Klik **Nonaktifkan**: dialog berbeda; profil dan riwayat tetap disimpan.
+5. Centang **Tampilkan nonaktif**, terapkan filter. DELETE siswa ini tetap
+   ditolak 409 walaupun sudah nonaktif.
+6. Klik **Aktifkan** untuk mengembalikannya ke roster jika kelas masih aktif.
 
-## 6. Penjelasan konsep (untuk ditanya penguji)
-
-### 6.1 Alur satu request
-
-`GET /api/attendance?...`:
-
-1. Flask mencocokkan route.
-2. Route membuat `AttendanceService(get_db())`.
-3. Service menormalkan filter, memvalidasi tanggal/status/id, memanggil repository.
-4. Repository menjalankan SQL parameterized dan mengembalikan baris.
-5. Route mengubah hasil menjadi JSON.
-
-Tidak ada SQL di route/service dan tidak ada aturan bisnis di repository.
-
-### 6.2 OOP yang dipakai
-
-- Entity immutable: `@dataclass(frozen=True)`.
-- Enkapsulasi: repository menyembunyikan detail SQL; service menyembunyikan aturan.
-- Composition: `AttendanceService` memiliki tiga repository; `StudentService` memiliki `ClassService`.
-- Tidak ada inheritance/ABC karena tidak ada perilaku yang bervariasi per tipe. Memaksakan inheritance akan menambah class tanpa manfaat. Jika ditanya "di mana polymorphism?", jawab jujur: tidak diperlukan untuk domain ini; yang ditekankan adalah single responsibility dan composition.
-
-### 6.3 Mengapa duplikat tidak mungkin
-
-Tiga lapis:
-
-1. Service mencari `(student_id, attendance_date)` sebelum insert.
-2. Database punya `UNIQUE (student_id, attendance_date)`.
-3. `IntegrityError` ditangkap menjadi 409.
-
-Dua request berurutan tanpa jeda diuji: satu 201, satu 409, `COUNT(*)` tetap 1. Ini bukan reliance pada JavaScript.
-
-### 6.4 Snapshot kelas
-
-- `students.class_id` = kelas saat ini.
-- `attendance.class_id` = kelas saat absensi dicatat.
-- Rekap per kelas dan laporan membaca `attendance.class_id`.
-- Pindah kelas tidak mengubah record lama.
-
-### 6.5 Rentang inklusif
-
-Semua query memakai `attendance_date BETWEEN ? AND ?`. `start_date == end_date` berarti satu hari. Tidak ada `end_date + 1` atau perbandingan end-exclusive.
-
-### 6.6 Persentase
-
-`round(100 * jumlah / total, 2)`, total 0 → 0.0. Keempat status selalu ada di response (zero-filled), sehingga UI tidak perlu menebak key yang hilang.
-
-### 6.7 Transaksi bulk
-
-`upsert_many()` memakai `with connection:`: insert/update seluruh batch, commit sekali. Satu entri tidak valid atau satu constraint gagal → rollback total. Response membedakan `created` dan `updated`.
-
-### 6.8 Hapus dan histori
-
-- `ON DELETE RESTRICT` melindungi baris yang dirujuk.
-- Kelas dengan siswa aktif → 409.
-- Kelas dengan histori/siswa nonaktif → deaktivasi.
-- Siswa dengan histori → deaktivasi.
-- Tanpa histori → hard delete.
-- Tidak ada endpoint hapus absensi; koreksi via PUT.
-
-### 6.9 Keamanan
-
-- SQL parameterized; nama kolom dari whitelist.
-- Mass assignment dicegah; field server tidak bisa ditimpa.
-- XSS: Jinja autoescape, `textContent`, tanpa `|safe`.
-- Debug mati default; 500 API generik tanpa stack trace.
-- Batas body 1 MB.
-
-### 6.10 Test
-
-- Unit: service, helper validasi, repository.
-- Integrasi: schema, FK, constraint, snapshot.
-- API: status code, envelope, filter, bulk, tanpa DELETE.
-- UI: render halaman, form, empty state.
-- Keamanan: SQLi, mass assignment, XSS.
-- QA black-box terpisah: 168 pemeriksaan pada server asli.
-- Docker: build/start/health/persistensi.
-
----
-
-## 7. Q&A yang paling mungkin muncul
-
-| Pertanyaan | Jawaban |
-|---|---|
-| Kenapa Flask, bukan Django? | Scope kecil, satu operator, butuh kontrol eksplisit dan mudah dijelaskan. Django membawa admin/ORM/migration yang tidak diminta. |
-| Kenapa SQLite? | Nol konfigurasi, file mudah dibackup, cukup untuk satu operator. Limitasi single-writer dinyatakan. |
-| Kenapa tidak pakai ORM? | Skema hanya tiga tabel; SQL parameterized di repository lebih transparan untuk pembelajaran. ORM akan menambah abstraction yang tidak dibutuhkan. |
-| Bagaimana mencegah absensi ganda? | Cek service + unique constraint database + mapping `IntegrityError` ke 409. |
-| Bagaimana jika dua operator menyimpan bersamaan? | SQLite satu penulis; unique constraint menjadi backstop. Satu request menang, yang lain 409. Aplikasi tidak dirancang untuk multi-proses. |
-| Mengapa absensi masa depan ditolak? | Absensi adalah catatan kejadian; dashboard tetap boleh membaca tanggal masa depan dan menampilkan nol. |
-| Mengapa tidak ada hapus absensi? | Histori harus auditable; koreksi memakai PUT sehingga `id` tetap. |
-| Bagaimana siswa pindah kelas? | `PUT /api/students/<id>` dengan `class_id` baru; absensi lama tetap snapshot kelas lama. UI saat ini tidak menyediakan form pindah; API melakukannya. |
-| Bagaimana kelas dihapus? | Jika masih ada siswa aktif → 409; jika ada histori/nonaktif → deaktivasi; jika kosong tanpa histori → hard delete. |
-| Di mana inheritance/polymorphism? | Tidak dipakai karena tidak perlu; composition dan single responsibility adalah desain yang dipilih. |
-| Apa yang belum aman? | Tanpa autentikasi/otorisasi/rate limit/HTTPS. Untuk publik, itu wajib ditambahkan. |
-| Apakah test benar-benar independen? | Suite pytest independen per test (DB temporer). QA Phase 11 dijalankan inline dengan harness terpisah; dokumen tidak mengklaim subagent QA independen karena dispatch ditolak. |
-| Berapa test? | 454 test di 24 file, semuanya lulus; QA 168/168; Docker smoke terpisah. |
-| Apakah Docker produksi? | Bukan. Non-root, healthcheck, volume, tetapi masih Flask development server. |
-| Bagaimana backup? | Hentikan server/container, salin file DB; jangan copy saat aktif. Docker: `docker cp` setelah stop. |
-| Apa rencana pengembangan? | Auth/role, WSGI + HTTPS, migration framework, pagination, browser E2E, dan bila diminta riwayat kelas/enrollment. |
-
----
-
-## 8. Bukti dan cara mereproduksi
-
-### Test suite
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -o addopts="" -q
-```
-
-Per akhir Phase 13: **454 passed**. Angka per file ada di `docs/test-plan.md`; riwayat per commit di `docs/phase-log.md`.
-
-### QA black-box
-
-Laporan lengkap: `docs/qa-report-phase-11.md`. Ringkasnya: server Flask asli + database temporer, **168 pemeriksaan / 168 lulus**, tanpa traceback dan tanpa HTTP 500. QA ini bukan bagian dari pytest.
-
-### Docker
-
-Laporan: `docs/phase-log.md` bagian Phase 12. Ringkasnya: image **49.172.253 byte**, container non-root (UID 10001), healthy, smoke CRUD berhasil, data bertahan setelah restart dan penggantian container. Build dan smoke dijalankan pada Docker 29.7.2.
-
-### Perintah health check
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:5000/health
-```
-
-Expected:
+Di DevTools: Network → **Keep log / Preserve log** → Fetch/XHR → pilih request
+DELETE → periksa status dan Response. Contoh respons aktual yang diharapkan:
 
 ```json
-{"service": "student-attendance", "status": "ok"}
+{
+  "error": {
+    "code": "student_has_attendance",
+    "message": "Siswa memiliki riwayat absensi dan tidak dapat dihapus. Gunakan Nonaktifkan untuk mengeluarkannya dari roster aktif."
+  }
+}
 ```
 
----
+Untuk menunjukkan penghapusan berhasil, gunakan siswa demo tambahan yang
+**belum memiliki absensi**. Jangan menggunakan siswa utama demo.
 
-## 9. Jika demo gagal
+| Status | Contoh |
+|---|---|
+| 200 | GET/PUT/DELETE berhasil sesuai endpoint |
+| 201 | Data berhasil dibuat atau bulk berhasil disimpan |
+| 400 | Nama kosong, status salah, tanggal tidak valid, JSON rusak |
+| 404 | ID resource tidak ditemukan |
+| 405 | DELETE absensi tidak disediakan |
+| 409 | Duplikat atau hapus siswa dengan riwayat |
+| 413 | Body melebihi batas 1 MB |
+| 415 | Body dikirim dengan media type yang tidak didukung |
+| 500 | Error internal dengan pesan aman, tanpa traceback dalam respons |
+
+Jangan menyalin klaim inventaris tentang lock timeout 503: kontrak tersebut
+bukan bukti perilaku aplikasi absensi ini.
+
+### 10–12 menit — Docker
+
+Tunjukkan `Dockerfile`:
+
+- Base image `python:3.12-slim`.
+- Dependency dipasang sebelum source aplikasi disalin.
+- User runtime non-root `appuser`, UID 10001.
+- SQLite di `/app/instance/attendance.db`.
+- Healthcheck `/health`, port container 5000.
+- Startup menjalankan `init-db`, kemudian Flask pada `0.0.0.0:5000`.
+
+Gunakan port host **5001** agar tidak bertabrakan dengan demo lokal:
+
+```powershell
+docker build -t student-attendance-system .
+docker volume create attendance_demo_data
+docker run --detach --name attendance-demo `
+  --publish 5001:5000 `
+  --volume attendance_demo_data:/app/instance `
+  student-attendance-system
+```
+
+Buka `http://127.0.0.1:5001/`. Database container **terpisah** dari database
+demo lokal; data di port 5000 tidak otomatis muncul di port 5001.
+Tambahkan kelas `Docker Demo`, lalu:
+
+```powershell
+docker inspect --format "{{.State.Health.Status}}" attendance-demo
+docker stop attendance-demo
+docker start attendance-demo
+```
+
+Muat ulang halaman dan periksa kelas masih ada. Untuk membuktikan data bertahan
+bahkan setelah container diganti, jika waktu cukup:
+
+```powershell
+docker stop attendance-demo
+docker rm attendance-demo
+docker run --detach --name attendance-demo `
+  --publish 5001:5000 `
+  --volume attendance_demo_data:/app/instance `
+  student-attendance-system
+```
+
+Named volume menyimpan database di luar lifecycle container. Jangan menghapus
+volume yang datanya masih diperlukan. Proyek tidak menyediakan Docker Compose;
+gunakan perintah Docker di atas. Container masih memakai development server.
+
+Jika Docker tidak tersedia, jelaskan keterbatasan itu. Hasil Phase 12 pada
+`docs/phase-log.md` boleh disebut sebagai verifikasi sebelumnya, bukan bukti
+bahwa image perubahan terbaru baru saja berhasil dijalankan.
+
+### 12–14 menit — Test dan skenario gagal
+
+Jalankan test fokus yang cepat:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -o addopts="" -q `
+  tests/test_entities.py::test_entities_are_immutable `
+  tests/test_student_service.py::test_delete_student_with_history_is_rejected `
+  tests/test_attendance_upsert.py::test_save_roster_updates_existing_record_in_place `
+  tests/test_attendance_upsert.py::test_save_roster_rejects_invalid_entry_and_saves_nothing
+```
+
+Test penghapusan siswa diparameterisasi untuk aktif/nonaktif, sehingga jumlah
+kasus tidak harus sama dengan jumlah nama fungsi yang dipilih. Bacalah output
+sebelum menyebut jumlah test lulus.
+
+Cakupan yang dapat dijelaskan dari suite:
+
+1. Nama kelas/siswa wajib diisi.
+2. Nama kelas dan NIS duplikat ditolak.
+3. Siswa harus merujuk kelas yang sesuai.
+4. Status di luar empat nilai ditolak.
+5. Pencatatan tanggal masa depan ditolak.
+6. Satu siswa/tanggal tidak boleh memiliki record ganda.
+7. Upsert memperbarui record lama tanpa membuat duplikat.
+8. Entri bulk tidak valid tidak menyimpan sebagian roster.
+9. DELETE siswa ber-riwayat tidak mengubah status aktif atau riwayat.
+10. Filter tanggal inklusif dan total rekap sesuai catatan tersimpan.
+
+Jelaskan perbedaan **validasi batch sebelum penulisan** dan **rollback transaksi
+saat penulisan gagal**. `upsert_many()` di repository memakai transaksi
+`with self.connection:`. Test entri tidak valid saja bukan bukti simulasi
+semua jenis kegagalan database atau konkurensi antarproses.
+
+Test memakai database sementara, bukan database pengguna. Jika hanya menjalankan
+test fokus, katakan “test fokus ini lulus”, bukan “seluruh suite baru saja lulus”.
+
+### 14–15 menit — Penutup
+
+Ucapkan:
+
+> Sistem ini menunjukkan alur pengelolaan kelas dan siswa sampai laporan
+> kehadiran. Service memvalidasi aturan, database menjaga constraint, dan
+> repository menangani SQL. Riwayat siswa terlindungi, API memberikan respons
+> terstruktur, serta pengujian membantu memeriksa alur sukses dan gagal.
+
+Sebutkan batasan aktual:
+
+- Tanpa autentikasi, otorisasi multi-role, dan portal siswa/orang tua.
+- Satu absensi per hari; tanpa sesi, NISN, tahun ajaran, atau riwayat kenaikan kelas.
+- Tidak ada endpoint hapus absensi; koreksi memperbarui data, bukan audit log
+  lengkap setiap perubahan.
+- SQLite memiliki batas penulis bersamaan; penggunaan lokal menjadi fokus.
+- Belum ada migrasi skema/backup otomatis; server Docker masih development server.
+- Review independen melalui subagent sebelumnya terblokir; audit inline tidak
+  disebut sebagai review independen.
+
+Tutup dengan repository, README, dan dokumentasi OOP. Klaim Docker berjalan hanya
+jika demo atau bukti eksekusinya memang tersedia.
+
+## 5. Pertanyaan yang mungkin muncul
+
+| Pertanyaan | Jawaban ringkas |
+|---|---|
+| Mengapa SQLite? | Ringan, tidak membutuhkan server terpisah, mudah dipelajari untuk lingkup lokal. |
+| Mengapa tanpa ORM? | SQL, parameterisasi, constraint, dan transaksi terlihat langsung untuk pembelajaran. |
+| Bagaimana mencegah absensi ganda? | Pemeriksaan service dan UNIQUE siswa/tanggal pada database. |
+| Apa bedanya create dengan upsert roster? | Create menolak record duplikat; upsert memperbarui yang sudah ada dan membuat yang belum ada. |
+| Mengapa hapus siswa menghasilkan 409? | Riwayat harus dipertahankan; gunakan Nonaktifkan. DELETE tidak mengubah status siswa. |
+| Apakah siswa nonaktif boleh dihapus? | Hanya jika tidak memiliki riwayat absensi. |
+| Bagaimana kelas dihapus? | Siswa aktif menyebabkan 409; referensi siswa nonaktif/absensi menyebabkan deaktivasi; tanpa referensi boleh dihapus. |
+| Di mana atomicity? | Repository menyimpan batch dalam transaksi; seluruh batch commit atau dibatalkan saat gagal. |
+| Apa fungsi snapshot kelas? | `attendance.class_id` mempertahankan kelas saat pencatatan, meski kelas siswa saat ini berubah. |
+| Bagaimana rentang tanggal dihitung? | Tanggal awal dan akhir termasuk; rentang tanggal sama berarti satu hari. |
+| Persentase hadir berdasarkan apa? | Jumlah catatan hadir dibagi total catatan tersimpan, bukan jumlah hari sekolah. |
+| Di mana inheritance? | `ApiError` mewarisi `Exception`; entity tidak memakai hierarki domain. |
+| Di mana polymorphism domain? | Tidak ada variasi subclass status absensi; pola dominan adalah composition service/repository. |
+| Apakah frozen entity memvalidasi semua input? | Tidak. Frozen membatasi assignment atribut; helper, service, dan database menjaga validitas. |
+| Mengapa GET halaman tidak muncul di Fetch/XHR? | Halaman dirender server; Fetch API terutama digunakan untuk aksi form. |
+| Bagaimana data Docker bertahan? | Named volume dipasang di `/app/instance`. |
+| Apakah aplikasi siap produksi? | Belum; antara lain membutuhkan autentikasi, server produksi, dan strategi operasional. |
+| Apakah ini pekerjaan sendiri? | Jawab jujur sesuai kontribusi, bantuan yang digunakan, dan pemahaman kode. |
+
+## 6. Bukti yang bisa ditunjukkan
+
+| Klaim | Bukti |
+|---|---|
+| Test lulus | Output pytest aktual; catatan full suite sebelumnya 468 passed |
+| Entity immutable | `tests/test_entities.py::test_entities_are_immutable` |
+| Riwayat siswa terlindungi | `tests/test_student_service.py::test_delete_student_with_history_is_rejected` |
+| Upsert tidak menggandakan record | `tests/test_attendance_upsert.py::test_save_roster_updates_existing_record_in_place` |
+| Batch invalid tidak tersimpan sebagian | `tests/test_attendance_upsert.py::test_save_roster_rejects_invalid_entry_and_saves_nothing` |
+| Constraint database | `app/schema.sql`, `tests/test_schema.py` |
+| API berfungsi | Request/response nyata, `tests/test_api_students.py`, `tests/test_api_attendance.py` |
+| Docker persisten | Build/run/recreate memakai volume yang sama dan pemeriksaan data aktual |
+| QA terdahulu | `docs/qa-report-phase-11.md`; hasil fase itu, bukan run terbaru |
+| Repository | `git log --oneline -5`, `git status`, serta remote GitHub |
+
+Dokumentasi pendukung: [OOP](OOP_EXPLANATION.md),
+[arsitektur](architecture.md), [database](database.md),
+[API](api-specification.md), [lifecycle siswa](student-lifecycle.md),
+dan [rencana pengujian](test-plan.md).
+
+## 7. Jika demo gagal
 
 | Gejala | Tindakan |
 |---|---|
-| Port 5000 sibuk | Jalankan Flask di `--port 5001`; ganti URL. |
-| Database terkunci | Pastikan hanya satu server/container memakai file/volume itu; tutup proses lain. |
-| Halaman kosong setelah tambah data | Cek console server dan response API; reload halaman. |
-| Tanggal absensi ditolak | Gunakan tanggal hari ini atau lampau; bukan masa depan. |
-| Data demo berantakan | Hentikan server, hapus **hanya** `instance/demo-presentasi.db`, init ulang, jalankan lagi. |
-| Docker tidak tersedia | Jangan demo live; sebutkan hasil Phase 12 dan tunjukkan `Dockerfile` + `docs/phase-log.md`. |
-| Test count berbeda | Jangan mengklaim 454; jalankan suite dan laporkan angka aktual. |
-| JS error | Tunjukkan API lewat `Invoke-RestMethod`; validasi tetap terbukti di server. |
+| Port 5000 dipakai | Hentikan server lama atau jalankan Flask dengan `--port 5002`; sesuaikan URL dan `$base`. |
+| Tabel belum ada | Jalankan `init-db` dengan environment `DATABASE` yang sama seperti server. |
+| Tampilan atau perilaku lama | Hard refresh dengan Ctrl+Shift+R; restart server setelah perubahan Python. |
+| Tanggal ditolak | Gunakan tanggal hari ini/lampau dan periksa tanggal sistem. |
+| Siswa tidak tampil | Periksa filter kelas dan pilihan Tampilkan nonaktif. |
+| Database terkunci | Periksa proses lain yang menggunakan file yang sama; hentikan proses demo yang tidak diperlukan. |
+| Docker tidak aktif | Tunjukkan Dockerfile dan bukti fase sebelumnya dengan menyebut keterbatasan environment. |
+| Jumlah test berbeda | Laporkan angka aktual, bukan memaksakan angka dokumentasi. |
+| UI gagal | Gunakan API atau pytest sebagai bukti terpisah; jelaskan bahwa demo UI belum berhasil. |
 
-Prinsip: lebih baik mengakui kegagalan environment daripada memalsukan hasil.
+Jangan mengubah output atau mengarang hasil. Dokumentasi dan test client dapat
+membantu menjelaskan kontrak, tetapi bukan pengganti klaim demo live yang gagal.
 
----
+## 8. Checklist penutup
 
-## 10. File yang perlu ditunjukkan saat presentasi
-
-| File | Untuk membuktikan |
-|---|---|
-| `app/__init__.py` | app factory, registrasi blueprint, error handler |
-| `app/database.py` | koneksi per request, `PRAGMA foreign_keys = ON`, `init_db` |
-| `app/schema.sql` | constraint, unique, FK, CHECK status |
-| `app/models/entities.py` | entity dataclass, `from_row` |
-| `app/services/attendance_service.py` | validasi, duplikat, mismatch, upsert |
-| `app/repositories/attendance.py` | SQL parameterized, transaksi batch, agregat |
-| `app/errors.py` | envelope, validasi, handler 500/415/405 |
-| `app/static/js/app.js` | `fetch`, pengumpulan roster, `textContent` |
-| `tests/test_schema.py` | FK, unique, CHECK |
-| `tests/test_attendance_service.py` | aturan bisnis absensi |
-| `tests/test_api_contract.py` | filter kosong, urutan, PUT `{}`, 413, 405 |
-| `tests/test_security.py` | SQLi, mass assignment, escaping |
-| `Dockerfile` | non-root, healthcheck, volume path |
-
-Jangan membaca seluruh file. Tunjukkan 5-10 baris yang relevan, lalu jelaskan.
-
----
-
-## 11. Checklist akhir
-
-- [ ] Database demo terpisah dan berisi data yang diinginkan.
-- [ ] Server berjalan, `/health` merespons `{"status":"ok"}`.
-- [ ] Semua tab halaman sudah dibuka.
-- [ ] Test suite dijalankan dan hasilnya dicatat apa adanya.
-- [ ] Tanggal demo bukan tanggal masa depan untuk absensi.
-- [ ] Angka dashboard/rekap/laporan dicocokkan dengan data yang baru dibuat.
-- [ ] Limitasi disebut: tanpa auth, SQLite single-writer, dev server, tanpa NISN/tahun ajaran/riwayat kenaikan kelas.
-- [ ] Tidak ada klaim screenshot atau test yang tidak dijalankan.
-- [ ] Siap menjelaskan file kode yang ditunjuk, bukan hanya menghafal slide.
-
----
-
-## 12. Integritas akademik
-
-- Repository ini berisi kode yang benar-benar dijalankan; dokumentasi menjelaskan implementasi aktual.
-- Angka 454 test, 168/168 QA, dan hasil Docker berasal dari eksekusi yang tercatat. Jika dijalankan ulang, hasil harus dilaporkan apa adanya.
-- Tidak ada screenshot palsu atau klaim penulis lain.
-- Presenter harus memahami alur, invariant, dan trade-off; pertanyaan "mengapa" lebih penting daripada menghafal angka.
-- Keterbatasan bukan hal yang disembunyikan: tanpa autentikasi dan SQLite single-writer adalah keputusan scope yang disengaja untuk proyek pembelajaran ini.
+- [ ] Database demo terpisah dari data pengguna.
+- [ ] Server lokal berjalan dan halaman dapat dibuka.
+- [ ] Tanggal absensi valid dan data contoh dikenali sebagai simulasi.
+- [ ] Satu alur sukses serta koreksi tanpa duplikat ditunjukkan.
+- [ ] Error validasi atau konflik riwayat ditunjukkan.
+- [ ] Hapus, Nonaktifkan, dan Aktifkan dijelaskan secara terpisah.
+- [ ] Kode OOP dan alur API ditunjukkan.
+- [ ] Total riwayat, dashboard, dan laporan dicocokkan.
+- [ ] Docker ditunjukkan atau batasan environment dijelaskan.
+- [ ] Test dijalankan dan output aktual dibaca.
+- [ ] Batasan dan repository disebutkan.
+- [ ] Tidak ada hasil atau klaim kontribusi yang dikarang.
