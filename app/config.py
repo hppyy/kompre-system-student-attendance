@@ -10,11 +10,23 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def env_flag(name: str) -> bool:
+    """Membaca flag boolean dari environment variable.
+
+    Nilai yang tidak dikenal dianggap ``False``: flag seperti debug harus
+    mati secara default, bukan menyala karena salah tulis.
+    """
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes")
+
+
 class Config:
     """Konfigurasi default untuk pengembangan lokal."""
 
     # Kunci sesi Flask. Nilai fallback hanya untuk development.
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-jangan-dipakai-di-produksi")
+
+    # Werkzeug debugger hanya menyala bila diminta lewat environment.
+    DEBUG = env_flag("FLASK_DEBUG")
 
     # Lokasi file SQLite. Bisa dioverride lewat DATABASE.
     DATABASE = os.environ.get("DATABASE") or str(BASE_DIR / "instance" / "attendance.db")

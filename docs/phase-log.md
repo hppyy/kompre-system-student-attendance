@@ -1,4 +1,4 @@
-# Phase Log — Catatan Pelaksanaan Phase 1–9
+# Phase Log — Catatan Pelaksanaan Phase 1–10
 
 Dokumen ini adalah jejak pelaksanaan yang bisa diverifikasi, bukan narasi. Setiap phase mencatat: apa yang dibangun, file yang berubah, perintah verifikasi, hasil test nyata, dan deviasi dari rencana.
 
@@ -27,6 +27,7 @@ python -m pytest -o addopts="" -q
 | 7 — Dashboard and Frontend Integration | `670df4f` | **363 passed** | Selesai |
 | 8 — Recap and Period Reports | `51e482e` | **417 passed** | Selesai |
 | 9 — REST API Completion | `e27c716` | **430 passed** | Selesai |
+| 10 — Error Handling and Security Basics | *lihat `git log`* | **454 passed** | Selesai |
 
 ---
 
@@ -305,14 +306,59 @@ Tidak ada `Traceback` di log server.
 
 ---
 
-## Yang belum ada di akhir Phase 9
+## Phase 10 — Error Handling and Security Basics
+
+**Sifat phase ini:** verifikasi dan penutupan celah, bukan fitur baru. Setiap klaim keamanan diuji, bukan diasumsikan.
+
+**Area yang diperiksa:**
+
+| Area | Cara diperiksa | Hasil |
+|---|---|---|
+| Handler 500 | App dengan `TESTING=False` + route yang melempar `RuntimeError("detail internal: /etc/passwd")` | JSON generik `internal_error`, tanpa detail/traceback; jalur halaman tetap HTML; exception tercatat di log |
+| SQL injection | payload `' OR '1'='1` pada `q`, `class_id`, `status`, `date`; nama kelas `x'); DROP TABLE classes; --` | filter tidak terlewati; payload status/tanggal/id ditolak **400**; nama disimpan literal dan tabel tetap utuh |
+| Mass assignment | `id`, `is_active`, `created_at` dikirim di body create/update | diabaikan; record id tidak berubah |
+| XSS | nama siswa `<script>alert("x")</script>` dirender di `/students` | muncul sebagai `&lt;script&gt;`; tag tidak dieksekusi |
+| Rahasia | `git grep` pada file tracked, riwayat penambahan file, `git check-ignore` | tidak ada `.env`/database/kunci di repo; `.env`, `instance/`, `.opencode/` ter-ignore; `.env.example` hanya placeholder |
+
+**Satu cacat nyata:** `run.py` memanggil `app.run(debug=True)` sejak Phase 2. Siapa pun yang menjalankan `python run.py` menyalakan Werkzeug debugger — konsol interaktif yang bisa mengeksekusi kode. Debug sekarang mengikuti `Config.DEBUG = env_flag("FLASK_DEBUG")` (default mati) dan `run.py` memanggil `app.run()` (D24).
+
+**Perbaikan dokumentasi:** README sebelumnya menyuruh menyalin `.env.example` menjadi `.env`, padahal `python-dotenv` tidak terpasang sehingga `.env` tidak dibaca otomatis. README dan `.env.example` sekarang menyatakan variabel harus di-set di shell; `FLASK_ENV` yang sudah usang diganti `FLASK_DEBUG`.
+
+**File:**
+- `app/config.py` — `env_flag()`, `Config.DEBUG`
+- `run.py` — `app.run()` tanpa `debug=True`
+- `.env.example` — `FLASK_DEBUG`, catatan python-dotenv
+- `README.md` — bagian Keamanan, cara menjalankan, limitasi
+- `docs/implementation-notes.md` — D24
+- `tests/test_security.py` (10), `tests/test_config.py` (10), `tests/test_error_handlers.py` (+4)
+
+**Verifikasi:** **454 passed** (54,16 s). Rincian kenaikan: 430 → +10 keamanan → +10 config → +4 handler 500.
+
+**Smoke `python run.py`** (port 5000, database temporer, `FLASK_DEBUG=0`):
+
+```
+/health 200 application/json 47
+/api/tidak-ada 404 application/json {"error":{"code":"not_found","message":"Alamat yang diminta tidak ditemukan."}}
+/classes 200 text/html; charset=utf-8 1767
+
+ * Debug mode: off
+banner debugger: 0
+```
+
+Juga diverifikasi langsung: `Config.DEBUG` default `False`, dan `FLASK_DEBUG=1` → `True`.
+
+**Batas yang disengaja:** tanpa autentikasi/otorisasi dan tanpa rate limiting (limitasi yang diterima sejak Phase 1); Flask development server bukan server produksi. Keduanya dinyatakan di README, bukan disembunyikan.
+
+**Deviasi:** D24 (debugger mati secara default).
+
+---
+
+## Yang belum ada di akhir Phase 10
 
 Disebutkan eksplisit agar tidak diklaim selesai:
 
 | Belum ada | Dijadwalkan |
 |---|---|
-| Verifikasi error 500 dengan `TESTING=False` | Phase 10 |
-| Audit keamanan input | Phase 10 |
 | Uji independen alur kerja oleh QA | Phase 11 |
 | Dockerfile & smoke container | Phase 12 |
 | `docs/architecture.md`, `docs/database.md` | Phase 13 |
@@ -334,6 +380,7 @@ git checkout 847adaa && python -m pytest -o addopts="" -q   # 330 passed
 git checkout 670df4f && python -m pytest -o addopts="" -q   # 363 passed
 git checkout 51e482e && python -m pytest -o addopts="" -q   # 417 passed
 git checkout e27c716 && python -m pytest -o addopts="" -q   # 430 passed
+# Phase 10: hash dicatat setelah commit phase dibuat (lihat baris tabel di atas)
 ```
 
 Phase berikutnya: hash dicatat setelah commit phase tersebut dibuat, lalu diisi di sini pada koreksi dokumentasi berikutnya.

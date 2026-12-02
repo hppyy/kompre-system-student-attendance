@@ -21,7 +21,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 7 — Dashboard and Frontend Integration | **Selesai** — dashboard, daftar belum tercatat, navigasi & CSS responsif |
 | 8 — Recap and Period Reports | **Selesai** — rekap per siswa/kelas/status, laporan periode, halaman cetak |
 | 9 — REST API Completion | **Selesai** — audit 18 endpoint, filter kosong, pesan error Indonesia, test kontrak |
-| 10–14 | Belum dimulai |
+| 10 — Error Handling and Security Basics | **Selesai** — handler 500, audit SQL/input, escaping, debug mati default |
+| 11–14 | Belum dimulai |
 
 ## Dokumentasi
 
@@ -34,7 +35,7 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 **Pelaksanaan:**
 
 - `docs/phase-log.md` — jejak per phase: yang dibangun, file, perintah verifikasi, hasil test nyata, deviasi.
-- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D23), lengkap dengan alasan dan bukti test.
+- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D24), lengkap dengan alasan dan bukti test.
 
 `docs/PANDUAN-PRESENTASI.md` akan ditulis utuh pada Phase 13, setelah fitur, Docker, dan audit selesai — agar tidak memuat klaim yang belum terverifikasi.
 
@@ -157,6 +158,19 @@ Riwayat absensi tidak pernah hilang: baris yang dirujuk dilindungi `ON DELETE RE
 - **repositories** — seluruh SQL, termasuk query agregat rekap.
 - **models** — dataclass entity tanpa query maupun validasi.
 
+## Keamanan
+
+- SQL selalu memakai parameter `?`. F-string hanya menyusun nama kolom dari whitelist tetap (`status`, daftar kolom UPDATE) dan potongan agregat statis — tidak pernah dari input klien.
+- Semua nilai divalidasi di service sebelum menyentuh database: tipe, panjang, status, gender, tanggal, keberadaan dan keaktifan relasi.
+- Field yang dikelola server (`id`, `created_at`, `updated_at`, `is_active` saat create) tidak bisa ditimpa lewat payload.
+- Jinja autoescape aktif dan tidak ada filter `|safe`; JavaScript memakai `textContent` untuk pesan, bukan `innerHTML`.
+- Body lebih dari **1 MB** → **413**; `Content-Type` bukan JSON → **415**; JSON rusak → **400**.
+- Error tak terduga → **500** `internal_error` dengan pesan generik tanpa stack trace. Detail hanya masuk log server. Diuji dengan `TESTING=False`.
+- Werkzeug debugger **mati secara default**. Hanya menyala bila `FLASK_DEBUG=1` dan hanya untuk development; konsol interaktif debugger tidak boleh terbuka di lingkungan nyata.
+- Tidak ada secret di repository. `.env`, `instance/`, dan `.opencode/` di-ignore; `.env.example` hanya berisi placeholder.
+
+Limitasi keamanan yang diterima: tanpa autentikasi/otorisasi dan tanpa rate limiting, sehingga siapa pun yang bisa menjangkau server dapat membaca dan menulis data. Aplikasi ini alat operator tunggal di jaringan lokal, bukan layanan publik. Flask development server juga bukan server produksi.
+
 Konfigurasi agent OpenCode (`.opencode/`) bersifat lokal dan tidak di-commit ke repository.
 
 ## Menjalankan (setelah Phase 2)
@@ -173,7 +187,9 @@ Health check: <http://127.0.0.1:5000/health> → `{"status": "ok", "service": "s
 
 Perintah `init-db` membuat `instance/attendance.db` beserta tabel dan index. Perintah ini aman dijalankan berulang karena semua statement memakai `IF NOT EXISTS`.
 
-Konfigurasi dibaca dari environment variable; salin `.env.example` menjadi `.env` bila perlu mengubah `SECRET_KEY` atau `DATABASE`. File `.env` dan database lokal sudah dikecualikan di `.gitignore`.
+Konfigurasi dibaca dari environment variable. `.env.example` adalah daftar nilainya; file itu **tidak** dibaca otomatis karena `python-dotenv` tidak dipakai, jadi set variabelnya langsung di shell. File `.env` dan database lokal sudah dikecualikan di `.gitignore`.
+
+`python run.py` menyalakan server development di port 5000 dengan debug **mati**. Set `FLASK_DEBUG=1` hanya bila memang ingin Werkzeug debugger (development). Untuk `flask --app app run`, flag `--debug`/`FLASK_DEBUG` berlaku sama.
 
 ## Menjalankan test
 
@@ -181,7 +197,7 @@ Konfigurasi dibaca dari environment variable; salin `.env.example` menjadi `.env
 python -m pytest
 ```
 
-Per akhir Phase 9: **430 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
+Per akhir Phase 10: **454 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
 
 ## Limitasi yang diterima
 

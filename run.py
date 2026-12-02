@@ -5,4 +5,6 @@ from app import create_app
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Debug mengikuti FLASK_DEBUG (default mati). Werkzeug debugger tidak
+    # boleh menyala tanpa diminta karena membuka konsol interaktif.
+    app.run()

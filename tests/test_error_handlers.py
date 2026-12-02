@@ -1,9 +1,12 @@
 """Test handler error JSON untuk jalur /api."""
 
+import logging
+
 import pytest
 
 from app import create_app
 from app.config import TestConfig
+from app.database import init_db
 from app.errors import ApiError
 
 
@@ -74,3 +77,66 @@ def test_non_api_404_stays_html(api_app):
 
     assert response.status_code == 404
     assert not response.is_json
+
+
+@pytest.fixture()
+def production_app(database_path):
+    """Aplikasi dengan TESTING=False agar handler 500 ikut terpasang."""
+
+    class ProductionConfig(TestConfig):
+        TESTING = False
+        DATABASE = database_path
+
+    application = create_app(ProductionConfig)
+
+    @application.get("/api/_crash")
+    def api_crash():
+        raise RuntimeError("detail internal: /etc/passwd")
+
+    @application.get("/_crash")
+    def page_crash():
+        raise RuntimeError("detail internal: /etc/passwd")
+
+    with application.app_context():
+        init_db()
+
+    return application
+
+
+def test_unexpected_api_error_returns_generic_json(production_app):
+    response = production_app.test_client().get("/api/_crash")
+
+    assert response.status_code == 500
+    assert response.is_json
+    assert response.get_json() == {
+        "error": {
+            "code": "internal_error",
+            "message": "Terjadi kesalahan pada server.",
+        }
+    }
+
+
+def test_unexpected_api_error_does_not_leak_details(production_app):
+    text = production_app.test_client().get("/api/_crash").get_data(as_text=True)
+
+    assert "detail internal" not in text
+    assert "/etc/passwd" not in text
+    assert "RuntimeError" not in text
+    assert "Traceback" not in text
+
+
+def test_unexpected_page_error_stays_html_and_hides_details(production_app):
+    response = production_app.test_client().get("/_crash")
+    text = response.get_data(as_text=True)
+
+    assert response.status_code == 500
+    assert not response.is_json
+    assert "detail internal" not in text
+    assert "Traceback" not in text
+
+
+def test_unexpected_api_error_is_logged(production_app, caplog):
+    with caplog.at_level(logging.ERROR):
+        production_app.test_client().get("/api/_crash")
+
+    assert "Kesalahan tak terduga" in caplog.text

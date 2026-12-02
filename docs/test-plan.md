@@ -4,9 +4,9 @@ Stack: pytest + Flask test client + SQLite sementara (temporary database). Semua
 
 Rencana awal (Phase 1): **74 test** dalam 11 file.
 
-Realisasi per akhir Phase 9: **430 test** dalam **22 file** — seluruhnya lulus. Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
+Realisasi per akhir Phase 10: **454 test** dalam **24 file** - seluruhnya lulus. Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
 
-> Angka di bawah adalah kondisi per akhir Phase 9, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2–8 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
+> Angka di bawah adalah kondisi per akhir Phase 10, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2-9 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
 
 ---
 
@@ -87,7 +87,7 @@ FK diuji lewat `raw_connection`: tanpa `PRAGMA foreign_keys=ON` per koneksi, sem
 
 Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file dan jumlah yang benar-benar ada.
 
-| Lapisan | Rencana (Phase 1) | Realisasi (Phase 9) | Fokus | Jumlah |
+| Lapisan | Rencana (Phase 1) | Realisasi (Phase 10) | Fokus | Jumlah |
 |---|---|---|---|---|
 | Setup | `test_health.py` | `test_health.py` | app factory, health check | 2 |
 | DB | — | `test_database.py` | koneksi, FK pragma per koneksi, `init_db` idempoten | 7 |
@@ -105,16 +105,18 @@ Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file 
 | API | `test_api_attendance.py` | `test_api_attendance.py` | CRUD, bulk upsert, duplikat, mismatch, filter, tanpa DELETE | 20 |
 | API | — | `test_api_dashboard.py` | bentuk JSON, hitungan cocok dengan record, daftar belum tercatat, filter tanggal/rentang | 16 |
 | API | `test_api_recap_report.py` | `test_api_recap_report.py` | recap/report: bentuk JSON, batas tanggal inklusif, filter kelas/siswa, snapshot, periode weekly/monthly/custom, periode kosong, validasi 400 | 28 |
-| API | `test_api_errors.py` | `test_error_handlers.py` | envelope, 404/405/415 JSON, pesan Indonesia, tanpa traceback | 7 |
+| API | `test_api_errors.py` | `test_error_handlers.py` | envelope, 404/405/415 JSON, pesan Indonesia, tanpa traceback, **500 generik dengan `TESTING=False`** | 11 |
 | API | — | `test_api_contract.py` | filter kosong, urutan riwayat, PUT `{}`, JSON rusak, 413, id path 0/non-numerik | 11 |
 | UI | `test_ui_smoke.py` | `test_pages.py` | halaman kelas & siswa render | 14 |
 | UI | `test_ui_smoke.py` | `test_pages_attendance.py` | halaman absensi & riwayat, roster kosong, 4 status tampil | 12 |
 | UI | — | `test_pages_dashboard.py` | dashboard render, kartu, 4 status, daftar belum tercatat, fallback input salah | 14 |
 | UI | `test_ui_smoke.py` | `test_pages_recap_report.py` | rekap & laporan render, default periode, filter, empty state, fallback, tombol & CSS cetak, nav | 19 |
+| Keamanan | — | `test_security.py` | SQL injection pada search/filter/nama, mass assignment, escaping HTML | 10 |
+| Keamanan | — | `test_config.py` | parsing `FLASK_DEBUG`, default mati | 10 |
 
-Total realisasi per Phase 9: **430 test, 22 file, semuanya lulus.**
+Total realisasi per Phase 10: **454 test, 24 file, semuanya lulus.**
 
-Belum ada dan dijadwalkan pada phase berikutnya: verifikasi error 500 dengan `TESTING=False` (Phase 10), audit keamanan input (Phase 10), uji independen QA (Phase 11), smoke Docker (Phase 12).
+Belum ada dan dijadwalkan pada phase berikutnya: uji independen QA (Phase 11), smoke Docker (Phase 12).
 
 ## 4. Lima defect paling mungkin lolos
 

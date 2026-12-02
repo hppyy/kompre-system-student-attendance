@@ -1,6 +1,6 @@
 # Implementation Notes — Keputusan yang Berubah Setelah Phase 1
 
-Dokumen ini mencatat **deviasi nyata** dari `docs/phase-1-design.md` dan `docs/api-specification.md` yang terjadi saat implementasi Phase 2-9. Tujuannya agar pembaca tidak membandingkan kode dengan dokumen yang sudah usang, dan agar setiap perubahan punya alasan yang bisa dipertanggungjawabkan saat presentasi.
+Dokumen ini mencatat **deviasi nyata** dari `docs/phase-1-design.md` dan `docs/api-specification.md` yang terjadi saat implementasi Phase 2-10. Tujuannya agar pembaca tidak membandingkan kode dengan dokumen yang sudah usang, dan agar setiap perubahan punya alasan yang bisa dipertanggungjawabkan saat presentasi.
 
 Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti test**, dan **dampak**.
 
@@ -138,6 +138,18 @@ Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti t
 
 ---
 
+## D24 - Werkzeug debugger mati secara default
+
+| | |
+|---|---|
+| **Kontrak awal** | `run.py` sejak Phase 2 memanggil `app.run(debug=True)`. Tidak ada dokumen yang menyatakan ini perilaku yang diinginkan; README hanya menyebut `python -m flask --app app run`. |
+| **Kenyataan sekarang** | `Config.DEBUG = env_flag("FLASK_DEBUG")` dengan default `False`; `run.py` memanggil `app.run()` sehingga mengikuti `app.debug`. |
+| **Alasan** | Werkzeug debugger membuka konsol interaktif yang dapat mengeksekusi kode. `python run.py` adalah cara menjalankan yang didokumentasikan, jadi default-nya tidak boleh menyalakan debugger. Debug harus keputusan eksplisit, bukan efek samping. |
+| **Bukti** | `tests/test_config.py` (parsing `FLASK_DEBUG`), smoke `python run.py`: output `Debug mode: off` dan tidak ada banner debugger |
+| **Dampak** | Developer menyalakan debug dengan `FLASK_DEBUG=1`. `flask --app app run --debug` tetap berfungsi karena Flask CLI mengatur debug sendiri. |
+
+---
+
 ## Ringkasan untuk presenter
 
 Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepenuhnya, dan itu didokumentasikan.**
@@ -149,5 +161,6 @@ Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepe
 - D18-D20 adalah konsekuensi **membangun dashboard**: endpoint ikut diselesaikan, aturan baca dibedakan dari aturan tulis, dan angka tidak boleh dihitung terpisah dari daftarnya.
 - D21-D22 adalah konsekuensi **membangun halaman rekap/laporan**: form HTML mengirim string kosong, dan filter dari URL tetap harus divalidasi.
 - D23 adalah temuan **audit Phase 9**: urutan kronologis riwayat absensi dipertahankan, dan kontrak yang keliru diperbaiki.
+- D24 adalah temuan **audit Phase 10**: debugger yang menyala tanpa diminta dimatikan agar default aman.
 
 Tidak ada perubahan yang dilakukan untuk "mempermudah test". Setiap entri di atas punya test yang menegakkan perilaku barunya.
