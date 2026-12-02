@@ -30,7 +30,7 @@ python -m pytest -o addopts="" -q
 | 10 — Error Handling and Security Basics | `b7fe74b` | **454 passed** | Selesai |
 | 11 — Automated Testing and QA | `316f65f` | **454 passed** (QA live 168/168) | Selesai |
 | 12 — Docker | `9ef9b73` | **454 passed** (build + smoke container) | Selesai |
-| 13 — Git, Documentation, and Presentation | *lihat `git log`* | **454 passed** (dokumentasi + audit Git) | Selesai |
+| 13 — Git, Documentation, and Presentation | `9c7ec1b` | **454 passed** (dokumentasi + audit Git) | Selesai |
 
 ---
 
