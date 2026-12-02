@@ -13,7 +13,7 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | Phase | Status |
 |---|---|
 | 1 — Analysis and Planning | **Selesai, disetujui owner** |
-| 2 — Project Setup | Belum dimulai |
+| 2 — Project Setup | **Selesai** — skeleton Flask, health check, test runner |
 | 3–14 | Belum dimulai |
 
 ## Dokumen perencanaan
@@ -61,10 +61,14 @@ pip install -r requirements.txt
 python -m flask --app app run
 ```
 
+Health check: <http://127.0.0.1:5000/health> → `{"status": "ok", "service": "student-attendance"}`
+
+Konfigurasi dibaca dari environment variable; salin `.env.example` menjadi `.env` bila perlu mengubah `SECRET_KEY` atau `DATABASE`. File `.env` dan database lokal sudah dikecualikan di `.gitignore`.
+
 ## Menjalankan test
 
 ```bash
-python -m pytest -q
+python -m pytest
 ```
 
 ## Limitasi yang diterima
