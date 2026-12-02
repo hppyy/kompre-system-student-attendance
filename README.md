@@ -1,0 +1,72 @@
+# Student Attendance Management System — School Students (Siswa)
+
+Aplikasi web manajemen absensi **siswa sekolah** (VII-A, VIII-B, X-1) — **bukan** mahasiswa. Tidak ada NIM, fakultas, program studi, atau KRS.
+
+Repository: <https://github.com/hppyy/kompre-system-student-attendance>
+
+## Teknologi
+
+Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pytest · Docker
+
+## Status proyek
+
+| Phase | Status |
+|---|---|
+| 1 — Analysis and Planning | **Selesai, disetujui owner** |
+| 2 — Project Setup | Belum dimulai |
+| 3–14 | Belum dimulai |
+
+## Dokumen perencanaan
+
+- `docs/phase-1-design.md` — requirement, keputusan desain, arsitektur, class design, ERD/DDL, aturan bisnis, page map.
+- `docs/api-specification.md` — kontrak endpoint, error envelope, tabel validasi, contoh response.
+- `docs/test-plan.md` — 74 test case dalam 11 file, fixture, dan defect yang paling mungkin lolos.
+
+## Keputusan desain utama
+
+- Siswa sekolah dengan **NIS** opsional & unik; tanpa NISN.
+- **Gender** opsional dengan nilai terkontrol `L`/`P`.
+- Tanpa tahun ajaran; `class_name` unik global.
+- Satu absensi per siswa per hari (`UNIQUE student_id, attendance_date`).
+- Status absensi tepat empat: `hadir`, `izin`, `sakit`, `alpa`.
+- `attendance.class_id` adalah snapshot kelas saat absensi dicatat.
+- Soft deactivate + `ON DELETE RESTRICT`; hard delete hanya bila tanpa histori.
+- Tanpa autentikasi (aplikasi operator tunggal) — limitasi yang diterima.
+
+## Struktur proyek (target)
+
+```text
+app/
+├── __init__.py      app factory
+├── config.py        konfigurasi + TestConfig
+├── database.py      koneksi SQLite, FK pragma, init_db
+├── schema.sql       DDL
+├── errors.py        ApiError + JSON error handler
+├── models/          dataclass entity
+├── repositories/    akses SQL
+├── services/        aturan bisnis
+├── routes/          blueprint halaman + API
+├── templates/
+└── static/
+tests/
+docs/
+```
+
+## Menjalankan (setelah Phase 2)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m flask --app app run
+```
+
+## Menjalankan test
+
+```bash
+python -m pytest -q
+```
+
+## Limitasi yang diterima
+
+Tanpa autentikasi/role; tanpa endpoint hapus absensi (koreksi via PUT); `class_name` dan `nis` unik global termasuk record nonaktif; tanpa pagination; tanpa NISN, tahun ajaran, dan riwayat kenaikan kelas.

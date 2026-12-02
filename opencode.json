@@ -1,0 +1,37 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "build",
+  "agents": {
+    "build": {
+      "description": "Main project coordinator for the School Student Attendance Management System",
+      "mode": "primary",
+      "steps": 50,
+      "permissions": [
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "developer",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "qa",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "reviewer",
+          "effect": "allow"
+        }
+      ]
+    }
+  },
+  "experimental": {
+    "todo": true,
+    "subagent_depth": 1
+  }
+}
