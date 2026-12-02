@@ -23,6 +23,7 @@ def create_app(config_object: type = Config) -> Flask:
     from app.routes import (
         api_attendance,
         api_classes,
+        api_dashboard,
         api_students,
         health,
         pages,
@@ -33,5 +34,6 @@ def create_app(config_object: type = Config) -> Flask:
     app.register_blueprint(api_classes.bp)
     app.register_blueprint(api_students.bp)
     app.register_blueprint(api_attendance.bp)
+    app.register_blueprint(api_dashboard.bp)
 
     return app

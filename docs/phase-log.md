@@ -1,4 +1,4 @@
-# Phase Log — Catatan Pelaksanaan Phase 1–6
+# Phase Log — Catatan Pelaksanaan Phase 1–7
 
 Dokumen ini adalah jejak pelaksanaan yang bisa diverifikasi, bukan narasi. Setiap phase mencatat: apa yang dibangun, file yang berubah, perintah verifikasi, hasil test nyata, dan deviasi dari rencana.
 
@@ -23,9 +23,8 @@ python -m pytest -o addopts="" -q
 | 4 — Repositories and Core Services | `6d315b9` | **172 passed** | Selesai |
 | 5 — Class and Student Management | `d360092` | **281 passed** | Selesai |
 | 6 — Attendance Recording | `394b308` | **329 passed** | Selesai |
-| — Dokumentasi (D13–D17) | *belum di-commit* | **330 passed** | Selesai |
-
-> Baris terakhir menambahkan satu test untuk D14 (kelas yang hanya berisi siswa nonaktif → `deactivated`), karena cabang `has_inactive_students` sebelumnya belum punya bukti. Commit `394b308` tetap 329; angka 330 adalah kondisi setelah dokumen ini ditulis.
+| — Dokumentasi D13–D17 + test D14 | `847adaa` | **330 passed** | Selesai |
+| 7 — Dashboard and Frontend Integration | *lihat `git log`* | **363 passed** | Selesai |
 
 ---
 
@@ -142,19 +141,74 @@ Tidak ada `Traceback` di log server.
 
 ---
 
-## Yang belum ada di akhir Phase 6
+## Phase 7 — Dashboard and Frontend Integration
+
+**Dibangun:** dashboard `/` dengan pemilih tanggal/rentang, kartu jumlah kelas & siswa, ringkasan 4 status + persentase, dan daftar siswa belum tercatat yang tertaut langsung ke form absensi. Endpoint `GET /api/dashboard`. Navigasi dan CSS responsif dirapikan.
+
+**File:**
+- `app/repositories/students.py` — `list_unrecorded(attendance_date)`
+- `app/services/report_service.py` — `dashboard()` mengembalikan `unrecorded_students`, menolak `date` + rentang bersamaan
+- `app/routes/api_dashboard.py` — blueprint baru
+- `app/routes/pages.py` — route `/`
+- `app/templates/dashboard.html`, `app/templates/base.html`
+- `app/static/css/app.css` — `.stat-grid`, `.stat`, `.field`, media query
+- `app/__init__.py` — registrasi blueprint
+- `tests/test_api_dashboard.py` (16), `tests/test_pages_dashboard.py` (14), `tests/test_repositories.py` (+3)
+
+**Verifikasi:** **363 passed** (36,59 s). Rincian kenaikan: 330 → +16 API dashboard → +14 halaman → +3 repository.
+
+**Smoke server sungguhan** (port 5079, database temporer):
+
+```
+dashboard: 200 | date 2026-12-02
+  classes    {'active': 1, 'total': 1}
+  students   {'active': 2, 'total': 2}
+  recorded 1 | unrecorded 1
+  statuses   hadir 1, izin 0, sakit 0, alpa 0
+  percentages hadir 100.0
+  unrecorded list ['Budi']
+  count matches list True
+  JSON serializable (Row->dict) True
+range dashboard: 200 | date None | unrecorded None | list empty True
+invalid date 400 | reversed range 400 | date+range 400 | half range 400
+page /: 200 | stat cards True | 4 statuses True | unrecorded section True
+  lists Budi True | links to entry form True
+page / range: 200 | unrecorded section hidden True | note shown True
+page / invalid range: 200 | error shown True
+page / invalid date: 200 | error shown True | falls back to today True
+after filling all: unrecorded 0 | alpa 1 | recorded 2
+page / all recorded: message True
+```
+
+Tidak ada `Traceback` di log server.
+
+**Bug nyata yang tertangkap:** `list_unrecorded()` mengembalikan `sqlite3.Row`, bukan `dict`. Delapan test API gagal dengan `TypeError: Object of type Row is not JSON serializable`. Diperbaiki di repository, mengikuti konvensi `dict(row)` yang sudah dipakai method lain.
+
+**Kesalahan pada test saya sendiri (bukan kode):**
+- Siswa "nonaktif" di fixture ternyata **hard-delete** karena belum punya histori, sehingga jumlah siswa salah. Fixture diperbaiki dengan memberi absensi kemarin lebih dulu.
+- Tanggal eksplisit diasumsikan kosong padahal berisi absensi kemarin. Diganti tanggal yang benar-benar kosong, plus test terpisah untuk tanggal historis.
+- Urutan `VII-A` sebelum `VIII-B` diasumsikan salah; kenyataannya `-` (45) < `I` (73).
+- Assertion `status_code in (200, 400)` dibuang dan diganti aturan sesungguhnya: `date` + rentang → 400.
+
+**Deviasi:** D18 (dashboard dikerjakan di Phase 7, bukan Phase 9), D19 (tanggal masa depan boleh dibaca, tidak boleh ditulis), D20 (`unrecorded` dihitung dari daftar, bukan pengurangan). Lihat `docs/implementation-notes.md`.
+
+---
+
+## Yang belum ada di akhir Phase 7
 
 Disebutkan eksplisit agar tidak diklaim selesai:
 
 | Belum ada | Dijadwalkan |
 |---|---|
-| Dashboard (`/`, `GET /api/dashboard`) | Phase 7 |
 | Rekap & laporan periode (`/recap`, `/report`, `GET /api/attendance/recap`, `/report`) | Phase 8 |
 | `test_api_recap_report.py` | Phase 8–9 |
+| Audit konsistensi seluruh kontrak API | Phase 9 |
 | Verifikasi error 500 dengan `TESTING=False` | Phase 10 |
 | Audit keamanan input | Phase 10 |
 | Dockerfile & smoke container | Phase 12 |
-| `docs/architecture.md`, `docs/database.md`, presenter notes final | Phase 13 |
+| `docs/architecture.md`, `docs/database.md` | Phase 13 |
+| `docs/PANDUAN-PRESENTASI.md` (pilihan B: ditulis utuh di akhir) | Phase 13 |
+| Audit independen Phase 14 | Phase 14 |
 
 ---
 
@@ -167,8 +221,13 @@ git checkout a918ee2 && python -m pytest -o addopts="" -q   # 37 passed
 git checkout 6d315b9 && python -m pytest -o addopts="" -q   # 172 passed
 git checkout d360092 && python -m pytest -o addopts="" -q   # 281 passed
 git checkout 394b308 && python -m pytest -o addopts="" -q   # 329 passed
+git checkout 847adaa && python -m pytest -o addopts="" -q   # 330 passed
 ```
 
-Kondisi `main` setelah dokumen ini ditulis: **330 passed** (commit `394b308` + test D14).
+Phase 7 tidak punya hash tetap di dokumen ini; temukan dengan:
 
-Smoke server Phase 6 memakai database terpisah (`DATABASE` diarahkan ke file temporer) sehingga database pengembang tidak tersentuh.
+```bash
+git log --oneline --grep="phase 7"
+```
+
+Smoke server Phase 6 dan 7 memakai database terpisah (`DATABASE` diarahkan ke file temporer) sehingga database pengembang tidak tersentuh.

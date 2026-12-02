@@ -134,6 +134,72 @@ def test_student_repository_hides_inactive_by_default(db, make_class):
     assert len(repository.list(include_inactive=True)) == 2
 
 
+def test_student_repository_list_unrecorded(db, make_class):
+    from app.repositories.students import StudentRepository
+
+    repository = StudentRepository(db)
+    seventh = make_class("VII-A")
+    eighth = make_class("VIII-B")
+
+    zaki = repository.create("Zaki", seventh)["id"]
+    ayu = repository.create("Ayu", seventh)["id"]
+    repository.create("Budi", eighth)
+    repository.create("Citra", eighth, is_active=False)
+
+    db.execute(
+        "INSERT INTO attendance"
+        " (student_id, class_id, attendance_date, status, created_at, updated_at)"
+        " VALUES (?, ?, '2026-12-02', 'hadir', 'now', 'now')",
+        (ayu, seventh),
+    )
+    db.commit()
+
+    rows = repository.list_unrecorded("2026-12-02")
+
+    # Budi (kelas lain) tetap muncul; urut class_name lalu full_name.
+    # 'VII-A' < 'VIII-B' karena '-' (45) < 'I' (73).
+    assert [(row["class_name"], row["full_name"]) for row in rows] == [
+        ("VII-A", "Zaki"),
+        ("VIII-B", "Budi"),
+    ]
+    assert rows[0]["id"] == zaki
+
+
+def test_student_repository_list_unrecorded_excludes_inactive(db, make_class):
+    from app.repositories.students import StudentRepository
+
+    repository = StudentRepository(db)
+    class_id = make_class()
+    repository.create("Ayu", class_id)
+    repository.create("Budi", class_id, is_active=False)
+
+    rows = repository.list_unrecorded("2026-12-02")
+
+    assert [row["full_name"] for row in rows] == ["Ayu"]
+
+
+def test_student_repository_list_unrecorded_is_per_date(db, make_class):
+    from app.repositories.students import StudentRepository
+
+    repository = StudentRepository(db)
+    class_id = make_class()
+    student_id = repository.create("Ayu", class_id)["id"]
+
+    db.execute(
+        "INSERT INTO attendance"
+        " (student_id, class_id, attendance_date, status, created_at, updated_at)"
+        " VALUES (?, ?, '2026-12-02', 'hadir', 'now', 'now')",
+        (student_id, class_id),
+    )
+    db.commit()
+
+    assert repository.list_unrecorded("2026-12-02") == []
+    # Absensi di tanggal lain tidak memengaruhi daftar tanggal ini.
+    assert [row["full_name"] for row in repository.list_unrecorded("2026-12-03")] == [
+        "Ayu"
+    ]
+
+
 def test_attendance_repository_create_and_join_fields(db, make_student):
     from app.repositories.attendance import AttendanceRepository
 

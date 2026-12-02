@@ -124,6 +124,25 @@ class StudentRepository:
     def list_by_class(self, class_id: int) -> list[dict[str, Any]]:
         return self.list(class_id=class_id)
 
+    def list_unrecorded(self, attendance_date: str) -> list[dict[str, Any]]:
+        """Siswa aktif yang belum punya absensi pada tanggal tersebut.
+
+        Memakai ``NOT EXISTS`` agar tidak menghitung siswa yang sudah
+        dinonaktifkan; daftar dan jumlahnya berasal dari satu query yang
+        sama sehingga angka dashboard tidak bisa berbeda dari daftarnya.
+        """
+        return [
+            dict(row)
+            for row in self.connection.execute(
+                self._SELECT
+                + " WHERE s.is_active = 1 AND NOT EXISTS ("
+                " SELECT 1 FROM attendance a"
+                " WHERE a.student_id = s.id AND a.attendance_date = ?)"
+                " ORDER BY c.class_name, s.full_name",
+                (attendance_date,),
+            )
+        ]
+
     def attendance_summary(self, student_id: int) -> dict[str, int]:
         """Total absensi per status untuk satu siswa."""
         row = self.connection.execute(

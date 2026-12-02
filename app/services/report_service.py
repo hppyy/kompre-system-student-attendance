@@ -229,6 +229,12 @@ class ReportService:
     ) -> dict[str, Any]:
         reference = today or date.today()
 
+        if date_value is not None and (start_date is not None or end_date is not None):
+            raise validation_error(
+                "date",
+                "Gunakan date saja atau start_date/end_date, jangan keduanya.",
+            )
+
         if start_date is not None or end_date is not None:
             start, end = self.resolve_range(start_date, end_date, today=reference)
             selected_date = None
@@ -246,7 +252,10 @@ class ReportService:
 
         recorded = totals["total"]
         # Untuk rentang tanggal, "belum tercatat" tidak punya satu acuan hari.
-        unrecorded = max(students_active - recorded, 0) if selected_date else None
+        unrecorded_students = (
+            self.students.list_unrecorded(selected_date) if selected_date else []
+        )
+        unrecorded = len(unrecorded_students) if selected_date else None
 
         return {
             "date": selected_date,
@@ -262,5 +271,6 @@ class ReportService:
                 "recorded": recorded,
                 "unrecorded": unrecorded,
             },
+            "unrecorded_students": unrecorded_students,
             "percentage": with_percentages(totals),
         }

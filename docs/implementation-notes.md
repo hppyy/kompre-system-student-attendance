@@ -59,10 +59,46 @@ Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti t
 | | |
 |---|---|
 | **Kontrak awal** | `test-plan.md` §3 merencanakan 11 file: `test_services_attendance.py`, `test_services_report.py`, `test_repo_classes.py`, `test_repo_students.py`, `test_repo_attendance.py`, `test_api_errors.py`, `test_ui_smoke.py`, dan seterusnya. |
-| **Kenyataan sekarang** | **17 file** dengan nama berbeda: `test_attendance_service.py`, `test_report_service.py`, `test_repositories.py` (satu file untuk tiga repository), `test_pages.py`, `test_pages_attendance.py`, dan seterusnya. |
-| **Alasan** | Repository kelas/siswa/absensi cukup kecil sehingga dipisah per-file justru memecah test yang berbagi fixture dan pola yang sama. Sebaliknya, halaman kelas/siswa dan halaman absensi dipisah karena ditulis pada phase berbeda. Nama file mengikuti modul yang diuji (`test_<modul>.py`), bukan lapisan abstrak. |
-| **Bukti** | `python -m pytest --collect-only -q` → 17 file, 329 test. Rincian di `docs/test-plan.md` §3. |
+| **Kenyataan sekarang** | **19 file** dengan nama berbeda: `test_attendance_service.py`, `test_report_service.py`, `test_repositories.py` (satu file untuk tiga repository), `test_pages.py`, `test_pages_dashboard.py`, dan seterusnya. |
+| **Alasan** | Repository kelas/siswa/absensi cukup kecil sehingga dipisah per-file justru memecah test yang berbagi fixture dan pola yang sama. Sebaliknya, halaman dan API dipisah per fitur karena ditulis pada phase berbeda. Nama file mengikuti modul yang diuji (`test_<modul>.py`), bukan lapisan abstrak. |
+| **Bukti** | `pytest --collect-only` → 19 file, 363 test per Phase 7. Rincian di `docs/test-plan.md` §3. |
 | **Dampak** | `test-plan.md` §3 sudah diperbarui agar menampilkan **realisasi**, dengan rencana awal dipertahankan sebagai kolom pembanding. |
+
+---
+
+## D18 — `GET /api/dashboard` dikerjakan di Phase 7, bukan Phase 9
+
+| | |
+|---|---|
+| **Kontrak awal** | `AGENTS.md` §11 menaruh "REST API Completion" di Phase 9; `phase-1-design.md` §7 mencantumkan dashboard di page map. |
+| **Kenyataan sekarang** | Endpoint `GET /api/dashboard` dan service-nya selesai bersama halaman `/` pada Phase 7. |
+| **Alasan** | Halaman dashboard tidak mungkin dibangun tanpa sumber data. Membangun halaman dengan query sendiri lalu menggantinya di Phase 9 akan menduplikasi aturan agregasi. Endpoint ini bagian dari fitur, bukan pelengkapnya. |
+| **Bukti** | `tests/test_api_dashboard.py` (16 test) |
+| **Dampak** | Phase 9 tetap mengerjakan recap/report dan audit konsistensi kontrak. Yang tersisa di sana bukan dashboard. |
+
+---
+
+## D19 — Dashboard menerima tanggal masa depan, pencatatan absensi tidak
+
+| | |
+|---|---|
+| **Kontrak awal** | `phase-1-design.md` §6.1: "Tanggal masa depan ditolak → 400." Tidak ada pembedaan baca vs tulis. |
+| **Kenyataan sekarang** | `AttendanceService._attendance_date()` memakai `allow_future=False`; `ReportService.dashboard()` memakai `as_iso_date()` default (`allow_future=True`). |
+| **Alasan** | Aturan itu ada untuk mencegah **salah tahun saat menyimpan** data. Dashboard hanya membaca; melihat tanggal besok menghasilkan hitungan nol dan tidak merusak apa pun. Memblokirnya justru menghalangi pemeriksaan rencana. |
+| **Bukti** | `tests/test_api_dashboard.py::test_dashboard_allows_future_date_because_it_only_reads`; aturan tulis tetap diuji `tests/test_attendance_service.py` dan `tests/test_api_attendance.py` |
+| **Dampak** | Dua jalur punya aturan berbeda dan itu disengaja. Jangan menyamakan keduanya tanpa alasan. |
+
+---
+
+## D20 — `unrecorded` dihitung dari daftar siswa, bukan dari pengurangan
+
+| | |
+|---|---|
+| **Kontrak awal** | `ReportService.dashboard()` menghitung `unrecorded = max(students_active - recorded, 0)`. |
+| **Kenyataan sekarang** | `unrecorded = len(unrecorded_students)`, dengan `unrecorded_students` berasal dari satu query `NOT EXISTS` di `StudentRepository.list_unrecorded()`. |
+| **Alasan** | Pengurangan mengandaikan setiap baris absensi mewakili siswa **aktif**. Bila ada absensi milik siswa yang kemudian dinonaktifkan, angkanya bisa meleset dari kenyataan, dan dashboard akan menampilkan "3 belum tercatat" sementara daftarnya berisi 2 siswa. Satu query untuk daftar dan jumlah membuat keduanya mustahil berbeda. |
+| **Bukti** | `tests/test_repositories.py` (`list_unrecorded` per tanggal, urutan, pengecualian nonaktif), `tests/test_api_dashboard.py::test_dashboard_lists_exactly_the_unrecorded_active_students` |
+| **Dampak** | `unrecorded_students` adalah `[]` dan `unrecorded` adalah `null` pada mode rentang tanggal, karena "belum tercatat" tidak punya satu acuan hari. |
 
 ---
 
@@ -74,5 +110,6 @@ Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepe
 - D15 adalah penyempurnaan **semantik HTTP**.
 - D16 adalah keputusan **proses** agar bug tidak tersamarkan.
 - D17 adalah penyesuaian **struktur test** terhadap kode nyata.
+- D18–D20 adalah konsekuensi **membangun dashboard**: endpoint ikut diselesaikan, aturan baca dibedakan dari aturan tulis, dan angka tidak boleh dihitung terpisah dari daftarnya.
 
 Tidak ada perubahan yang dilakukan untuk "mempermudah test". Setiap entri di atas punya test yang menegakkan perilaku barunya.

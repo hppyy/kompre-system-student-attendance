@@ -1,4 +1,4 @@
-"""Halaman HTML untuk kelas dan siswa."""
+"""Halaman HTML untuk dashboard, kelas, siswa, dan absensi."""
 
 from flask import Blueprint, render_template, request
 
@@ -6,6 +6,7 @@ from app.database import get_db
 from app.errors import ApiError
 from app.services.attendance_service import AttendanceService
 from app.services.class_service import ClassService
+from app.services.report_service import ReportService
 from app.services.student_service import StudentService
 
 bp = Blueprint("pages", __name__)
@@ -13,6 +14,38 @@ bp = Blueprint("pages", __name__)
 
 def _flag(name: str) -> bool:
     return request.args.get(name, "").strip().lower() in ("1", "true", "yes")
+
+
+# ----------------------------------------------------------------------
+# Dashboard
+# ----------------------------------------------------------------------
+
+
+@bp.get("/")
+def dashboard():
+    service = ReportService(get_db())
+    form_error = None
+
+    try:
+        summary = service.dashboard(
+            date_value=request.args.get("date"),
+            start_date=request.args.get("start_date"),
+            end_date=request.args.get("end_date"),
+        )
+    except ApiError as error:
+        summary = service.dashboard()
+        form_error = error.message
+
+    return render_template(
+        "dashboard.html",
+        page_title="Dashboard",
+        active="dashboard",
+        summary=summary,
+        form_error=form_error,
+        filter_date=request.args.get("date") or "",
+        filter_start=request.args.get("start_date") or "",
+        filter_end=request.args.get("end_date") or "",
+    )
 
 
 # ----------------------------------------------------------------------

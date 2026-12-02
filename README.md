@@ -18,7 +18,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 4 — Repositories and Core Services | **Selesai** — repository, service absensi/rekap, error envelope |
 | 5 — Class and Student Management | **Selesai** — service + API + halaman kelas & siswa |
 | 6 — Attendance Recording | **Selesai** — roster upsert, riwayat, halaman absensi |
-| 7–14 | Belum dimulai |
+| 7 — Dashboard and Frontend Integration | **Selesai** — dashboard, daftar belum tercatat, navigasi & CSS responsif |
+| 8–14 | Belum dimulai |
 
 ## Dokumentasi
 
@@ -31,7 +32,9 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 **Pelaksanaan:**
 
 - `docs/phase-log.md` — jejak per phase: yang dibangun, file, perintah verifikasi, hasil test nyata, deviasi.
-- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D17), lengkap dengan alasan dan bukti test.
+- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D20), lengkap dengan alasan dan bukti test.
+
+`docs/PANDUAN-PRESENTASI.md` akan ditulis utuh pada Phase 13, setelah fitur, Docker, dan audit selesai — agar tidak memuat klaim yang belum terverifikasi.
 
 Dokumen perencanaan dipertahankan sebagai catatan sejarah. Bila berbeda dengan kode, `implementation-notes.md` adalah rujukan yang berlaku.
 
@@ -69,6 +72,7 @@ docs/
 
 | Route | Isi |
 |---|---|
+| `/` | dashboard: kartu kelas/siswa, ringkasan 4 status + persentase, siswa belum tercatat |
 | `/classes` | daftar kelas, pencarian, tambah, aktif/nonaktif, hapus |
 | `/classes/<id>` | detail kelas + roster siswa |
 | `/students` | daftar siswa, filter kelas, pencarian, tambah |
@@ -76,7 +80,19 @@ docs/
 | `/attendance` | input absensi harian per kelas (roster 4 status + catatan) |
 | `/attendance/history` | riwayat absensi dengan filter tanggal/kelas/siswa/status |
 
-Form memakai `fetch()` ke REST API sehingga validasi hanya ada di service. Belum ada dashboard, rekap, dan laporan — itu Phase 7–8.
+Form memakai `fetch()` ke REST API sehingga validasi hanya ada di service. Rekap dan laporan periode belum ada — itu Phase 8.
+
+## Dashboard
+
+`GET /api/dashboard` dan halaman `/` menerima salah satu dari:
+
+- `date` — ringkasan satu hari;
+- `start_date` + `end_date` — ringkasan rentang inklusif;
+- tanpa parameter — hari ini.
+
+`date` dan rentang tidak boleh dicampur → **400**. Tanggal masa depan **boleh dibaca** di dashboard (hanya menampilkan nol), sedangkan pencatatan absensi tetap menolaknya.
+
+`unrecorded_students` dan angka `unrecorded` berasal dari satu query yang sama (`NOT EXISTS`), sehingga jumlah dan daftar tidak mungkin berbeda. Pada mode rentang, keduanya bernilai `[]`/`null` karena "belum tercatat" tidak punya satu acuan hari.
 
 ## Pencatatan absensi
 
@@ -128,7 +144,7 @@ Konfigurasi dibaca dari environment variable; salin `.env.example` menjadi `.env
 python -m pytest
 ```
 
-Per akhir Phase 6: **330 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
+Per akhir Phase 7: **363 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
 
 ## Limitasi yang diterima
 

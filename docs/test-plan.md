@@ -4,9 +4,9 @@ Stack: pytest + Flask test client + SQLite sementara (temporary database). Semua
 
 Rencana awal (Phase 1): **74 test** dalam 11 file.
 
-Realisasi per akhir Phase 6: **330 test** dalam **17 file** — seluruhnya lulus. Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
+Realisasi per akhir Phase 7: **363 test** dalam **19 file** — seluruhnya lulus. Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
 
-> Angka di bawah diverifikasi dengan `pytest --collect-only -q` pada commit `394b308` ditambah satu test D14 yang ditambahkan bersama dokumen ini. Suite dijalankan ulang di setiap commit Phase 2–6 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
+> Angka di bawah adalah kondisi per akhir Phase 7, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2–6 serta `847adaa` (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
 
 ---
 
@@ -99,18 +99,20 @@ Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file 
 | Unit | — | `test_class_service.py` | CRUD kelas, unique, `class_not_empty`, deactivate vs hard delete | 29 |
 | Unit | — | `test_student_service.py` | CRUD siswa, NIS unik, gender, pindah kelas, deactivate | 37 |
 | Unit | — | `test_attendance_upsert.py` | upsert roster, `id`/`created_at` tetap, filter riwayat | 16 |
-| Integration | `test_repo_classes.py`, `test_repo_students.py`, `test_repo_attendance.py` | `test_repositories.py` | CRUD ketiga repository, unique constraint, FK enforcement, snapshot pindah kelas | 18 |
+| Integration | `test_repo_classes.py`, `test_repo_students.py`, `test_repo_attendance.py` | `test_repositories.py` | CRUD ketiga repository, unique constraint, FK enforcement, snapshot pindah kelas, `list_unrecorded` | 21 |
 | API | `test_api_classes.py` | `test_api_classes.py` | 200/201/400/404/409, search, `include_inactive` | 16 |
 | API | `test_api_students.py` | `test_api_students.py` | 200/201/400/404/409, gender, filter kelas | 14 |
 | API | `test_api_attendance.py` | `test_api_attendance.py` | CRUD, bulk upsert, duplikat, mismatch, filter, tanpa DELETE | 20 |
+| API | — | `test_api_dashboard.py` | bentuk JSON, hitungan cocok dengan record, daftar belum tercatat, filter tanggal/rentang | 16 |
 | API | `test_api_recap_report.py` | *(Phase 8–9)* | recap/report/dashboard, batas tanggal, persentase | — |
 | API | `test_api_errors.py` | `test_error_handlers.py` | envelope, 404/405/415 JSON, tanpa traceback | 5 |
 | UI | `test_ui_smoke.py` | `test_pages.py` | halaman kelas & siswa render | 14 |
 | UI | `test_ui_smoke.py` | `test_pages_attendance.py` | halaman absensi & riwayat, roster kosong, 4 status tampil | 12 |
+| UI | — | `test_pages_dashboard.py` | dashboard render, kartu, 4 status, daftar belum tercatat, fallback input salah | 14 |
 
-Total realisasi per Phase 6: **330 test, 17 file, semuanya lulus.**
+Total realisasi per Phase 7: **363 test, 19 file, semuanya lulus.**
 
-Belum ada di Phase 6 dan dijadwalkan pada phase berikutnya: `recap`/`report`/`dashboard` (Phase 8–9), verifikasi error 500 dengan `TESTING=False` (Phase 10), smoke Docker (Phase 12).
+Belum ada dan dijadwalkan pada phase berikutnya: `recap`/`report` (Phase 8–9), verifikasi error 500 dengan `TESTING=False` (Phase 10), smoke Docker (Phase 12).
 
 ## 4. Lima defect paling mungkin lolos
 

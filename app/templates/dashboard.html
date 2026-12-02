@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if form_error %}
+  <p class="flash is-error">{{ form_error }}</p>
+{% endif %}
+
+<form class="toolbar" method="get" action="{{ url_for('pages.dashboard') }}">
+  <label class="field">
+    <span>Tanggal</span>
+    <input type="date" name="date" value="{{ filter_date }}">
+  </label>
+  <label class="field">
+    <span>Mulai</span>
+    <input type="date" name="start_date" value="{{ filter_start }}">
+  </label>
+  <label class="field">
+    <span>Selesai</span>
+    <input type="date" name="end_date" value="{{ filter_end }}">
+  </label>
+  <button type="submit">Tampilkan</button>
+  <a class="button" href="{{ url_for('pages.dashboard') }}">Hari ini</a>
+</form>
+
+<p class="muted">
+  Kosongkan ketiga kolom untuk hari ini. Isi <strong>Tanggal</strong> untuk satu
+  hari, atau <strong>Mulai</strong> + <strong>Selesai</strong> untuk rentang.
+</p>
+
+<section class="stat-grid">
+  <article class="stat">
+    <p class="stat-label">Kelas aktif</p>
+    <p class="stat-value">{{ summary.classes.active }}</p>
+    <p class="stat-note">dari {{ summary.classes.total }} kelas</p>
+  </article>
+  <article class="stat">
+    <p class="stat-label">Siswa aktif</p>
+    <p class="stat-value">{{ summary.students.active }}</p>
+    <p class="stat-note">dari {{ summary.students.total }} siswa</p>
+  </article>
+  <article class="stat">
+    <p class="stat-label">Absensi tercatat</p>
+    <p class="stat-value">{{ summary.attendance.recorded }}</p>
+    <p class="stat-note">
+      {% if summary.date %}
+        pada {{ summary.date }}
+      {% else %}
+        {{ summary.start_date }} s.d. {{ summary.end_date }}
+      {% endif %}
+    </p>
+  </article>
+  <article class="stat">
+    <p class="stat-label">Belum tercatat</p>
+    <p class="stat-value">{{ summary.attendance.unrecorded if summary.attendance.unrecorded is not none else '—' }}</p>
+    <p class="stat-note">
+      {% if summary.attendance.unrecorded is not none %}
+        siswa aktif tanpa absensi
+      {% else %}
+        tidak berlaku untuk rentang
+      {% endif %}
+    </p>
+  </article>
+</section>
+
+<section class="card">
+  <h2>Ringkasan status</h2>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th class="num">Jumlah</th>
+        <th class="num">Persentase</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
+      <tr>
+        <td><span class="badge badge-status-{{ status }}">{{ status }}</span></td>
+        <td class="num">{{ summary.attendance[status] }}</td>
+        <td class="num">{{ summary.percentage[status] }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th>Total</th>
+        <th class="num">{{ summary.attendance.recorded }}</th>
+        <th class="num">100%</th>
+      </tr>
+    </tfoot>
+  </table>
+</section>
+
+{% if summary.date %}
+<section class="card">
+  <h2>Siswa belum tercatat — {{ summary.date }}</h2>
+
+  {% if summary.unrecorded_students %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>NIS</th>
+        <th>Nama</th>
+        <th>Kelas</th>
+        <th class="actions">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for student in summary.unrecorded_students %}
+      <tr>
+        <td>{{ student.nis or '—' }}</td>
+        <td>{{ student.full_name }}</td>
+        <td>{{ student.class_name }}</td>
+        <td class="actions">
+          <a class="button"
+             href="{{ url_for('pages.attendance_entry', class_id=student.class_id, date=summary.date) }}">
+            Isi absensi
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">
+    Semua siswa aktif sudah punya absensi pada tanggal ini.
+  </p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

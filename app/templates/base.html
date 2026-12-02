@@ -8,8 +8,10 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('pages.classes_list') }}">Absensi Siswa</a>
+    <a class="brand" href="{{ url_for('pages.dashboard') }}">Absensi Siswa</a>
     <nav class="nav">
+      <a href="{{ url_for('pages.dashboard') }}"
+         class="{{ 'is-active' if active == 'dashboard' else '' }}">Dashboard</a>
       <a href="{{ url_for('pages.classes_list') }}"
          class="{{ 'is-active' if active == 'classes' else '' }}">Kelas</a>
       <a href="{{ url_for('pages.students_list') }}"
