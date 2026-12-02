@@ -29,7 +29,7 @@ python -m pytest -o addopts="" -q
 | 9 — REST API Completion | `e27c716` | **430 passed** | Selesai |
 | 10 — Error Handling and Security Basics | `b7fe74b` | **454 passed** | Selesai |
 | 11 — Automated Testing and QA | `316f65f` | **454 passed** (QA live 168/168) | Selesai |
-| 12 — Docker | *lihat `git log`* | **454 passed** (build + smoke container) | Selesai |
+| 12 — Docker | `9ef9b73` | **454 passed** (build + smoke container) | Selesai |
 
 ---
 
