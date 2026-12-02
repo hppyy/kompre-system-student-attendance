@@ -1,4 +1,4 @@
-# Phase Log — Catatan Pelaksanaan Phase 1–11
+# Phase Log — Catatan Pelaksanaan Phase 1–12
 
 Dokumen ini adalah jejak pelaksanaan yang bisa diverifikasi, bukan narasi. Setiap phase mencatat: apa yang dibangun, file yang berubah, perintah verifikasi, hasil test nyata, dan deviasi dari rencana.
 
@@ -29,6 +29,7 @@ python -m pytest -o addopts="" -q
 | 9 — REST API Completion | `e27c716` | **430 passed** | Selesai |
 | 10 — Error Handling and Security Basics | `b7fe74b` | **454 passed** | Selesai |
 | 11 — Automated Testing and QA | `316f65f` | **454 passed** (QA live 168/168) | Selesai |
+| 12 — Docker | *lihat `git log`* | **454 passed** (build + smoke container) | Selesai |
 
 ---
 
@@ -376,13 +377,45 @@ Cakupan: kelas, siswa, absensi, bulk upsert, filter/urutan, dashboard, rekap, la
 
 ---
 
-## Yang belum ada di akhir Phase 11
+## Phase 12 — Docker
+
+**File baru:** `Dockerfile`, `.dockerignore`.
+
+**Desain image:**
+
+- `python:3.12-slim`; dependency dari `requirements.txt`; hanya `app/` yang disalin.
+- `CMD` menjalankan `flask --app app init-db` (idempoten) sebelum server.
+- `DATABASE=/app/instance/attendance.db`; named volume dipasang di `/app/instance`.
+- Berjalan sebagai non-root `appuser` (UID 10001).
+- Healthcheck internal ke `/health`; `SECRET_KEY` dari environment, tidak di-bake.
+- `.dockerignore` mengecualikan `.git`, `.env`, `instance/`, database, test, dokumen, dan `.opencode/`.
+- Server di container: Flask development server (D25), bukan WSGI produksi.
+
+**Suite penuh:** **454 passed** dalam **50,84 s** (dijalankan ulang sebelum commit Phase 12; file Docker tidak mengubah kode aplikasi).
+
+**Build dan smoke (Docker 29.7.2, container Linux):**
+
+- Build sukses; image `fd2836c8b173`, ukuran **49.172.253 byte**.
+- `id` di container → `uid=10001(appuser)`; `/app` hanya berisi `app/`, `instance/`, `requirements.txt`.
+- Container berstatus **healthy**; log: `Database diinisialisasi: /app/instance/attendance.db`, `Debug mode: off`, 0 traceback, 0 respons HTTP 500.
+- Smoke HTTP dari host: `/health` 200; buat kelas/siswa/absensi 201; duplikat 409 `duplicate_attendance`; rekap total 1 `hadir` 1; dashboard `recorded` 1; `/classes` HTML 200; API 404 JSON.
+- File DB: `appuser:appuser 644`, 45.056 byte.
+- **Persistensi:** `docker restart` → data tetap; container dihapus lalu dijalankan container baru dengan volume yang sama → kelas `VII-A` dan 1 record tetap ada. Container/volume uji kemudian dibersihkan.
+
+**Catatan lingkungan:** build pertama gagal sebelum menarik base image karena credential helper Docker Desktop lokal (`error getting credentials - exit status 2`). Build diulang dengan `DOCKER_CONFIG` temporer tanpa `credsStore`; ini masalah konfigurasi Docker lokal, bukan cacat proyek.
+
+**Batas:** SQLite satu penulis (satu container per volume); tanpa HTTPS/auth; dev server bukan produksi. Semuanya dinyatakan di README.
+
+**Deviasi:** D25 (container memakai Flask development server karena WSGI server tambahan tidak disetujui).
+
+---
+
+## Yang belum ada di akhir Phase 12
 
 Disebutkan eksplisit agar tidak diklaim selesai:
 
 | Belum ada | Dijadwalkan |
 |---|---|
-| Dockerfile & smoke container | Phase 12 |
 | `docs/architecture.md`, `docs/database.md` | Phase 13 |
 | `docs/PANDUAN-PRESENTASI.md` (pilihan B: ditulis utuh di akhir) | Phase 13 |
 | Audit independen Phase 14 | Phase 14 |
@@ -407,5 +440,7 @@ git checkout 316f65f && python -m pytest -o addopts="" -q   # 454 passed
 ```
 
 QA black-box Phase 11 memakai harness temporer dengan database terpisah; lihat `docs/qa-report-phase-11.md` untuk perintah dan batasnya.
+
+Smoke Docker Phase 12 tidak mengubah angka test: image dibangun dengan `docker build -t student-attendance-system .`, lalu container dijalankan dengan named volume `attendance_data:/app/instance` seperti di README. Verifikasi persistensi memakai restart dan penggantian container; container/volume uji dihapus setelahnya.
 
 Smoke server Phase 6 dan 7 memakai database terpisah (`DATABASE` diarahkan ke file temporer) sehingga database pengembang tidak tersentuh.

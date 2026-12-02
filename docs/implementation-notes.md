@@ -1,6 +1,6 @@
 # Implementation Notes — Keputusan yang Berubah Setelah Phase 1
 
-Dokumen ini mencatat **deviasi nyata** dari `docs/phase-1-design.md` dan `docs/api-specification.md` yang terjadi saat implementasi Phase 2-10. Tujuannya agar pembaca tidak membandingkan kode dengan dokumen yang sudah usang, dan agar setiap perubahan punya alasan yang bisa dipertanggungjawabkan saat presentasi.
+Dokumen ini mencatat **deviasi nyata** dari `docs/phase-1-design.md` dan `docs/api-specification.md` yang terjadi saat implementasi Phase 2-12. Tujuannya agar pembaca tidak membandingkan kode dengan dokumen yang sudah usang, dan agar setiap perubahan punya alasan yang bisa dipertanggungjawabkan saat presentasi.
 
 Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti test**, dan **dampak**.
 
@@ -150,6 +150,18 @@ Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti t
 
 ---
 
+## D25 - Container memakai Flask development server
+
+| | |
+|---|---|
+| **Kontrak awal** | `AGENTS.md` Phase 12 meminta `Dockerfile`, verifikasi build/startup, dan dokumentasi persistensi SQLite; tidak menentukan server WSGI. |
+| **Kenyataan sekarang** | `CMD` container menjalankan `flask --app app init-db && exec python -m flask --app app run --host=0.0.0.0 --port=5000`. Gunicorn/waitress tidak ditambahkan. |
+| **Alasan** | Stack yang disetujui hanya Flask dan pytest; menambah WSGI server adalah dependency baru yang butuh persetujuan. Untuk demo lokal di jaringan sekolah, dev server memadai dan konsisten dengan cara proyek dijalankan di luar Docker. |
+| **Bukti** | Build + smoke Phase 12; container sehat; log `Debug mode: off`, 0 traceback/500; data bertahan di named volume setelah restart dan penggantian container. |
+| **Dampak** | Image **bukan** deployment produksi. README menyatakan batas ini dan langkah menuju produksi: WSGI server yang disetujui + HTTPS di depannya. |
+
+---
+
 ## Ringkasan untuk presenter
 
 Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepenuhnya, dan itu didokumentasikan.**
@@ -162,5 +174,6 @@ Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepe
 - D21-D22 adalah konsekuensi **membangun halaman rekap/laporan**: form HTML mengirim string kosong, dan filter dari URL tetap harus divalidasi.
 - D23 adalah temuan **audit Phase 9**: urutan kronologis riwayat absensi dipertahankan, dan kontrak yang keliru diperbaiki.
 - D24 adalah temuan **audit Phase 10**: debugger yang menyala tanpa diminta dimatikan agar default aman.
+- D25 adalah keputusan **Phase 12**: container memakai Flask development server karena WSGI server tambahan belum disetujui; batas produksi dinyatakan di README.
 
 Tidak ada perubahan yang dilakukan untuk "mempermudah test". Setiap entri di atas punya test yang menegakkan perilaku barunya.

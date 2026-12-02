@@ -1,0 +1,35 @@
+# Build context hanya butuh requirements.txt dan app/.
+.git
+.gitignore
+.dockerignore
+.opencode
+.vscode
+.idea
+
+# Python lokal
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+*.egg-info
+.pytest_cache
+.coverage
+htmlcov
+
+# Database lokal dan rahasia tidak boleh masuk image
+instance
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.env
+.env.*
+
+# Dokumen, test, dan konfigurasi pengembangan
+docs
+tests
+*.md
+AGENTS.md
+opencode.json
+Dockerfile

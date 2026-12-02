@@ -23,7 +23,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 9 — REST API Completion | **Selesai** — audit 18 endpoint, filter kosong, pesan error Indonesia, test kontrak |
 | 10 — Error Handling and Security Basics | **Selesai** — handler 500, audit SQL/input, escaping, debug mati default |
 | 11 — Automated Testing and QA | **Selesai** — 454 test lulus, QA black-box 168/168, temuan dokumentasi diperbaiki |
-| 12–14 | Belum dimulai |
+| 12 — Docker | **Selesai** — image non-root, healthcheck, volume SQLite, build & smoke terverifikasi |
+| 13–14 | Belum dimulai |
 
 ## Dokumentasi
 
@@ -31,12 +32,12 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 
 - `docs/phase-1-design.md` — requirement, keputusan desain, arsitektur, class design, ERD/DDL, aturan bisnis, page map.
 - `docs/api-specification.md` — kontrak endpoint, error envelope, tabel validasi, contoh response.
-- `docs/test-plan.md` — rencana test awal, realisasi per Phase 11, fixture, dan defect yang paling mungkin lolos.
+- `docs/test-plan.md` - rencana test awal, realisasi per Phase 12, fixture, dan defect yang paling mungkin lolos.
 
 **Pelaksanaan:**
 
 - `docs/phase-log.md` — jejak per phase: yang dibangun, file, perintah verifikasi, hasil test nyata, deviasi.
-- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D24), lengkap dengan alasan dan bukti test.
+- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D25), lengkap dengan alasan dan bukti test.
 - `docs/qa-report-phase-11.md` — metode, cakupan, hasil (168/168), batas, dan temuan QA black-box.
 
 `docs/PANDUAN-PRESENTASI.md` akan ditulis utuh pada Phase 13, setelah fitur, Docker, dan audit selesai — agar tidak memuat klaim yang belum terverifikasi.
@@ -193,14 +194,48 @@ Konfigurasi dibaca dari environment variable. `.env.example` adalah daftar nilai
 
 `python run.py` menyalakan server development di port 5000 dengan debug **mati**. Set `FLASK_DEBUG=1` hanya bila memang ingin Werkzeug debugger (development). Untuk `flask --app app run`, flag `--debug`/`FLASK_DEBUG` berlaku sama.
 
+## Docker
+
+Build image:
+
+```bash
+docker build -t student-attendance-system .
+```
+
+Jalankan dengan **named volume** agar database SQLite bertahan:
+
+```bash
+docker volume create attendance_data
+docker run -d --name attendance -p 5000:5000 -v attendance_data:/app/instance -e SECRET_KEY=ganti-di-lingkungan-nyata student-attendance-system
+```
+
+Health check: <http://127.0.0.1:5000/health>. Container memakai healthcheck internal ke `/health`; status bisa dilihat dengan `docker inspect --format "{{.State.Health.Status}}" attendance`.
+
+**Cara kerja image:**
+
+- Base `python:3.12-slim`, dependency dari `requirements.txt`, aplikasi disalin dari `app/`.
+- Perintah start (`CMD`) menjalankan `flask --app app init-db` (idempoten) sebelum server; skema dibuat di volume saat start pertama.
+- Berjalan sebagai user non-root `appuser` (UID 10001), bukan root.
+- `SECRET_KEY` dan `DATABASE` dibaca dari environment. Tidak ada secret, `.env`, database lokal, test, atau dokumen yang masuk image (lihat `.dockerignore`).
+- `DATABASE` default di container: `/app/instance/attendance.db`.
+
+**Persistensi SQLite:**
+
+- File database berada di `/app/instance/attendance.db`, di belakang named volume `attendance_data`.
+- Data bertahan saat container di-`restart`, di-`stop`/`start`, bahkan dihapus dengan `docker rm`; volume tetap ada sampai dihapus eksplisit dengan `docker volume rm attendance_data`.
+- Backup konsisten saat container berhenti: `docker stop attendance`, lalu `docker cp attendance:/app/instance/attendance.db ./attendance-backup.db`, lalu `docker start attendance`. Menyalin file saat server aktif berisiko mendapat snapshot SQLite yang tidak konsisten.
+- Jalankan **satu** container per volume. SQLite mengizinkan satu penulis; jangan menjalankan beberapa replika terhadap volume yang sama.
+
+**Batasan:** image menjalankan Flask development server (gunicorn/waitress bukan dependency yang disetujui), jadi cocok untuk demo dan jaringan lokal, bukan produksi. Untuk produksi, tambahkan WSGI server yang disetujui dan HTTPS di depannya.
+
 ## Menjalankan test
 
 ```bash
 python -m pytest
 ```
 
-Per akhir Phase 11: **454 test, semuanya lulus**, ditambah QA black-box **168/168** pada server asli (lihat `docs/qa-report-phase-11.md`). Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
+Per akhir Phase 12: **454 test, semuanya lulus**, ditambah QA black-box **168/168** pada server asli dan smoke container Docker (lihat `docs/qa-report-phase-11.md` dan `docs/phase-log.md`). Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
 
 ## Limitasi yang diterima
 
-Tanpa autentikasi/role; tanpa endpoint hapus absensi (koreksi via PUT); `class_name` dan `nis` unik global termasuk record nonaktif; tanpa pagination; tanpa NISN, tahun ajaran, dan riwayat kenaikan kelas.
+Tanpa autentikasi/role; tanpa endpoint hapus absensi (koreksi via PUT); `class_name` dan `nis` unik global termasuk record nonaktif; tanpa pagination; tanpa NISN, tahun ajaran, dan riwayat kenaikan kelas. Docker memakai Flask development server dan SQLite satu penulis, bukan deployment produksi.
