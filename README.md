@@ -19,7 +19,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 5 — Class and Student Management | **Selesai** — service + API + halaman kelas & siswa |
 | 6 — Attendance Recording | **Selesai** — roster upsert, riwayat, halaman absensi |
 | 7 — Dashboard and Frontend Integration | **Selesai** — dashboard, daftar belum tercatat, navigasi & CSS responsif |
-| 8–14 | Belum dimulai |
+| 8 — Recap and Period Reports | **Selesai** — rekap per siswa/kelas/status, laporan periode, halaman cetak |
+| 9–14 | Belum dimulai |
 
 ## Dokumentasi
 
@@ -27,12 +28,12 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 
 - `docs/phase-1-design.md` — requirement, keputusan desain, arsitektur, class design, ERD/DDL, aturan bisnis, page map.
 - `docs/api-specification.md` — kontrak endpoint, error envelope, tabel validasi, contoh response.
-- `docs/test-plan.md` — rencana test awal, realisasi per Phase 6, fixture, dan defect yang paling mungkin lolos.
+- `docs/test-plan.md` — rencana test awal, realisasi per Phase 8, fixture, dan defect yang paling mungkin lolos.
 
 **Pelaksanaan:**
 
 - `docs/phase-log.md` — jejak per phase: yang dibangun, file, perintah verifikasi, hasil test nyata, deviasi.
-- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D20), lengkap dengan alasan dan bukti test.
+- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D22), lengkap dengan alasan dan bukti test.
 
 `docs/PANDUAN-PRESENTASI.md` akan ditulis utuh pada Phase 13, setelah fitur, Docker, dan audit selesai — agar tidak memuat klaim yang belum terverifikasi.
 
@@ -62,8 +63,8 @@ app/
 ├── repositories/    akses SQL (classes, students, attendance)
 ├── services/        aturan bisnis (kelas, siswa, absensi, rekap/laporan)
 ├── routes/          blueprint halaman + API
-├── templates/       layout dan halaman kelas/siswa
-└── static/          CSS dan JavaScript
+├── templates/       layout dan halaman (dashboard, kelas, siswa, absensi, rekap, laporan)
+└── static/          CSS (termasuk aturan cetak) dan JavaScript
 tests/
 docs/
 ```
@@ -79,8 +80,24 @@ docs/
 | `/students/<id>` | profil siswa + ringkasan absensi |
 | `/attendance` | input absensi harian per kelas (roster 4 status + catatan) |
 | `/attendance/history` | riwayat absensi dengan filter tanggal/kelas/siswa/status |
+| `/recap` | rekap per status dan per siswa untuk rentang tanggal, filter kelas/siswa |
+| `/report` | laporan periode mingguan/bulanan/kustom, tabel per kelas, siap dicetak |
 
-Form memakai `fetch()` ke REST API sehingga validasi hanya ada di service. Rekap dan laporan periode belum ada — itu Phase 8.
+Form memakai `fetch()` ke REST API sehingga validasi hanya ada di service.
+
+## Rekap dan laporan periode
+
+`GET /api/attendance/recap` menerima `start_date` + `end_date` (wajib) dan filter opsional `class_id`/`student_id`. Response selalu memuat keempat status (zero-filled), `total`, `percentage`, dan `by_student`.
+
+`GET /api/attendance/report` menerima `period` (`weekly` | `monthly` | `custom`), `date` untuk periode relatif, atau `start_date` + `end_date` untuk `custom`, plus `class_id` opsional.
+
+- `weekly` — Senin sampai Minggu pada minggu yang memuat `date`.
+- `monthly` — tanggal 1 sampai akhir bulan, termasuk Februari kabisat.
+- `custom` — rentang yang diberikan, inklusif.
+
+Rentang selalu inklusif: `2026-11-02` sampai `2026-11-02` adalah satu hari. Laporan dikelompokkan memakai `attendance.class_id` (snapshot), sehingga siswa yang pindah kelas tidak memindahkan absensi lamanya. Halaman `/report` punya tombol cetak; `@media print` menyembunyikan navigasi, form, dan pesan flash.
+
+Nilai query kosong dari form (`?class_id=`, `?date=`) dianggap "tidak difilter". Filter id non-numerik ditolak **400**, bukan diam-diam menghasilkan daftar kosong.
 
 ## Dashboard
 
@@ -144,7 +161,7 @@ Konfigurasi dibaca dari environment variable; salin `.env.example` menjadi `.env
 python -m pytest
 ```
 
-Per akhir Phase 7: **363 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
+Per akhir Phase 8: **417 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
 
 ## Limitasi yang diterima
 

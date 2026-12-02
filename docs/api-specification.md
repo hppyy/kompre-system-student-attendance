@@ -208,26 +208,29 @@ Query wajib: `start_date`, `end_date`. Opsional: `class_id`, `student_id`.
 {
   "start_date": "2026-12-01",
   "end_date": "2026-12-31",
+  "class_id": null,
+  "student_id": null,
   "total": 30,
   "by_status": { "hadir": 25, "izin": 2, "sakit": 1, "alpa": 2 },
   "percentage": { "hadir": 83.33, "izin": 6.67, "sakit": 3.33, "alpa": 6.67 },
   "by_student": [
-    { "student_id": 12, "nis": "2026001", "full_name": "Ayu Lestari", "class_id": 3,
+    { "student_id": 12, "nis": "2026001", "full_name": "Ayu Lestari",
+      "class_id": 3, "class_name": "VII-A",
       "hadir": 10, "izin": 0, "sakit": 0, "alpa": 1, "total": 11,
       "percentage": { "hadir": 90.91, "izin": 0.0, "sakit": 0.0, "alpa": 9.09 } }
   ]
 }
 ```
 
-Aturan: semua status selalu ada (zero-filled); `percentage = round(100*count/total, 2)`; `total = 0` → `0.0` dan response tetap **200**. Rekap per kelas memakai `attendance.class_id` (snapshot), bukan kelas siswa saat ini.
+Aturan: semua status selalu ada (zero-filled); `percentage = round(100*count/total, 2)`; `total = 0` → `0.0` dan response tetap **200**. Rekap per kelas memakai `attendance.class_id` (snapshot), bukan kelas siswa saat ini. `class_id` dan `student_id` pada response menggemakan filter yang dipakai (`null` bila tidak difilter). Nilai query kosong (`?class_id=`) dianggap tidak difilter; nilai non-numerik → **400** `validation_error`. `start_date == end_date` valid (satu hari, kedua batas inklusif).
 
 ## 7. Report
 
 ### `GET /api/attendance/report`
-Query: `period` (`weekly` | `monthly` | `custom`), `date` (untuk weekly/monthly; default hari ini), `start_date` + `end_date` (wajib untuk `custom`), `class_id` opsional.
+Query: `period` (`weekly` | `monthly` | `custom`), `date` (untuk weekly/monthly; default hari ini), `start_date` + `end_date` (wajib untuk `custom`), `class_id` opsional. Bila `period` tidak dikirim, nilainya dianggap `custom` sehingga `start_date` dan `end_date` wajib ada; tanpa keduanya → **400** `invalid_range`.
 
-- `weekly`: Senin–Minggu pada minggu yang memuat `date`.
-- `monthly`: tanggal 1 sampai akhir bulan dari `date`.
+- `weekly`: Senin–Minggu pada minggu yang memuat `date` (bila `date` hari Minggu, minggu tetap mulai Senin sebelumnya).
+- `monthly`: tanggal 1 sampai akhir bulan dari `date`, termasuk Februari kabisat.
 - `custom`: memakai `start_date` dan `end_date` apa adanya (inklusif).
 
 ```json
@@ -235,6 +238,7 @@ Query: `period` (`weekly` | `monthly` | `custom`), `date` (untuk weekly/monthly;
   "period": "monthly",
   "start_date": "2026-12-01",
   "end_date": "2026-12-31",
+  "class_id": null,
   "totals": { "hadir": 250, "izin": 12, "sakit": 8, "alpa": 5, "recorded": 275 },
   "percentage": { "hadir": 90.91, "izin": 4.36, "sakit": 2.91, "alpa": 1.82 },
   "by_class": [

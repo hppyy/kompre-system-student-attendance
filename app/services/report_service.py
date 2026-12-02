@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from app.errors import ApiError, as_iso_date, validation_error
+from app.errors import ApiError, as_int, as_iso_date, validation_error
 from app.repositories.attendance import AttendanceRepository
 from app.repositories.classes import ClassRepository
 from app.repositories.students import StudentRepository
@@ -25,6 +25,21 @@ def with_percentages(totals: dict[str, int]) -> dict[str, float]:
     """Menghitung persentase tiap status dari sebuah dict total."""
     total = totals.get("total", 0)
     return {status: percentage(totals.get(status, 0), total) for status in STATUSES}
+
+
+def _blank_to_none(value: Any) -> Any:
+    """Query string kosong (``?class_id=``) berarti "tidak difilter"."""
+    if isinstance(value, str) and value.strip() == "":
+        return None
+    return value
+
+
+def _optional_id(value: Any, field: str, label: str) -> int | None:
+    """Memvalidasi filter id opsional; nilai kosong menjadi ``None``."""
+    value = _blank_to_none(value)
+    if value is None:
+        return None
+    return as_int(value, field=field, label=label)
 
 
 class ReportService:
@@ -47,6 +62,8 @@ class ReportService:
     ) -> tuple[str, str]:
         """Memvalidasi pasangan tanggal dan mengembalikan rentang inklusif."""
         reference = today or date.today()
+        start_date = _blank_to_none(start_date)
+        end_date = _blank_to_none(end_date)
 
         if start_date is None or end_date is None:
             raise ApiError(
@@ -92,6 +109,8 @@ class ReportService:
         if isinstance(name, str):
             name = name.strip().lower()
 
+        date_value = _blank_to_none(date_value)
+
         if name == "weekly":
             anchor = (
                 as_iso_date(date_value, field="date", label="Tanggal acuan")
@@ -135,6 +154,8 @@ class ReportService:
         today: date | None = None,
     ) -> dict[str, Any]:
         start, end = self.resolve_range(start_date, end_date, today=today)
+        class_id = _optional_id(class_id, "class_id", "Kelas")
+        student_id = _optional_id(student_id, "student_id", "Siswa")
 
         totals = self.attendance.status_totals(start, end, class_id, student_id)
 
@@ -185,6 +206,7 @@ class ReportService:
         name, start, end = self.resolve_period(
             period, date_value, start_date, end_date, today=today
         )
+        class_id = _optional_id(class_id, "class_id", "Kelas")
 
         totals = self.attendance.status_totals(start, end, class_id)
 

@@ -1,4 +1,6 @@
-"""Halaman HTML untuk dashboard, kelas, siswa, dan absensi."""
+"""Halaman HTML untuk dashboard, kelas, siswa, absensi, rekap, dan laporan."""
+
+from datetime import date
 
 from flask import Blueprint, render_template, request
 
@@ -202,4 +204,89 @@ def attendance_history():
         students=student_service.list(include_inactive=True),
         filters=filters,
         form_error=form_error,
+    )
+
+
+# ----------------------------------------------------------------------
+# Rekap dan laporan
+# ----------------------------------------------------------------------
+
+
+def _month_start(today: date) -> str:
+    return today.replace(day=1).isoformat()
+
+
+@bp.get("/recap")
+def recap():
+    """Rekap per siswa dan per status untuk rentang tanggal."""
+    connection = get_db()
+    report_service = ReportService(connection)
+    today = date.today()
+
+    default_start = _month_start(today)
+    default_end = today.isoformat()
+    start = request.args.get("start_date") or default_start
+    end = request.args.get("end_date") or default_end
+
+    form_error = None
+    try:
+        summary = report_service.recap(
+            start, end, request.args.get("class_id"), request.args.get("student_id")
+        )
+    except ApiError as error:
+        form_error = error.message
+        summary = report_service.recap(default_start, default_end)
+
+    return render_template(
+        "recap.html",
+        page_title="Rekap Absensi",
+        active="recap",
+        summary=summary,
+        form_error=form_error,
+        classes=ClassService(connection).list(include_inactive=True),
+        students=StudentService(connection).list(include_inactive=True),
+        filters={
+            "start_date": start,
+            "end_date": end,
+            "class_id": request.args.get("class_id") or "",
+            "student_id": request.args.get("student_id") or "",
+        },
+    )
+
+
+@bp.get("/report")
+def report():
+    """Laporan periode mingguan/bulanan/custom, siap dicetak."""
+    connection = get_db()
+    report_service = ReportService(connection)
+    today = date.today()
+
+    period = request.args.get("period") or "monthly"
+    date_value = request.args.get("date") or today.isoformat()
+    start = request.args.get("start_date") or None
+    end = request.args.get("end_date") or None
+
+    form_error = None
+    try:
+        summary = report_service.report(
+            period, date_value, start, end, request.args.get("class_id")
+        )
+    except ApiError as error:
+        form_error = error.message
+        summary = report_service.report("monthly", today.isoformat())
+
+    return render_template(
+        "report.html",
+        page_title="Laporan Periode",
+        active="report",
+        summary=summary,
+        form_error=form_error,
+        classes=ClassService(connection).list(include_inactive=True),
+        filters={
+            "period": period,
+            "date": date_value,
+            "start_date": start or "",
+            "end_date": end or "",
+            "class_id": request.args.get("class_id") or "",
+        },
     )

@@ -1,6 +1,6 @@
 # Implementation Notes — Keputusan yang Berubah Setelah Phase 1
 
-Dokumen ini mencatat **deviasi nyata** dari `docs/phase-1-design.md` dan `docs/api-specification.md` yang terjadi saat implementasi Phase 2–6. Tujuannya agar pembaca tidak membandingkan kode dengan dokumen yang sudah usang, dan agar setiap perubahan punya alasan yang bisa dipertanggungjawabkan saat presentasi.
+Dokumen ini mencatat **deviasi nyata** dari `docs/phase-1-design.md` dan `docs/api-specification.md` yang terjadi saat implementasi Phase 2-8. Tujuannya agar pembaca tidak membandingkan kode dengan dokumen yang sudah usang, dan agar setiap perubahan punya alasan yang bisa dipertanggungjawabkan saat presentasi.
 
 Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti test**, dan **dampak**.
 
@@ -102,6 +102,30 @@ Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti t
 
 ---
 
+## D21 - Nilai query kosong berarti "tidak difilter"
+
+| | |
+|---|---|
+| **Kontrak awal** | `api-specification.md` hanya menyebut `class_id`/`student_id`/`date` sebagai query opsional; tidak ada aturan untuk nilai kosong. |
+| **Kenyataan sekarang** | `report_service._blank_to_none()` mengubah `""` menjadi `None` di `resolve_range()`, `resolve_period()`, dan filter id. `?class_id=` berarti semua kelas, `?date=` berarti hari ini. |
+| **Alasan** | Form HTML selalu mengirim field kosong: `<option value="">Semua kelas</option>` menghasilkan `?class_id=`, bukan parameter yang hilang. Tanpa normalisasi, `?class_id=` akan diperlakukan sebagai filter id tak valid, dan `?date=` (string kosong, bukan `None`) gagal dengan "harus berformat" padahal pengguna tidak mengisinya. |
+| **Bukti** | `tests/test_report_service.py` (`treats_blank_*`), `tests/test_api_recap_report.py::test_recap_empty_class_filter_is_ignored`, `tests/test_pages_recap_report.py::test_recap_page_ignores_blank_class_filter` |
+| **Dampak** | String kosong dan parameter yang tidak dikirim berperilaku sama di seluruh rekap/laporan. Tanggal wajib yang kosong tetap 400 `invalid_range` (pesan "wajib"), bukan 400 format. |
+
+---
+
+## D22 - Filter id divalidasi sebagai integer positif, bukan diteruskan mentah
+
+| | |
+|---|---|
+| **Kontrak awal** | `ReportService.recap()`/`report()` menerima `class_id`/`student_id` dan meneruskannya ke repository tanpa validasi; diasumsikan pemanggil mengirim integer. |
+| **Kenyataan sekarang** | `report_service._optional_id()` memakai `as_int()` sehingga `?class_id=abc`, `?class_id=0`, dan `?class_id=-1` menghasilkan **400** `validation_error`. |
+| **Alasan** | Route HTTP menerima string. Tanpa validasi, `?class_id=abc` diam-diam menjadi daftar kosong, dan pengguna tidak tahu filternya salah. Konsisten dengan `GET /api/attendance` yang sudah memvalidasi filternya lewat `as_int()`. |
+| **Bukti** | `tests/test_report_service.py` (`rejects_non_numeric_*`), `tests/test_api_recap_report.py` (recap & report) |
+| **Dampak** | Filter id yang tidak ada (mis. `class_id=999`) tetap **200** dengan hasil kosong: itu filter yang valid, hanya tidak ada datanya. Yang ditolak hanya bentuk yang bukan id. |
+
+---
+
 ## Ringkasan untuk presenter
 
 Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepenuhnya, dan itu didokumentasikan.**
@@ -110,6 +134,7 @@ Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepe
 - D15 adalah penyempurnaan **semantik HTTP**.
 - D16 adalah keputusan **proses** agar bug tidak tersamarkan.
 - D17 adalah penyesuaian **struktur test** terhadap kode nyata.
-- D18–D20 adalah konsekuensi **membangun dashboard**: endpoint ikut diselesaikan, aturan baca dibedakan dari aturan tulis, dan angka tidak boleh dihitung terpisah dari daftarnya.
+- D18-D20 adalah konsekuensi **membangun dashboard**: endpoint ikut diselesaikan, aturan baca dibedakan dari aturan tulis, dan angka tidak boleh dihitung terpisah dari daftarnya.
+- D21-D22 adalah konsekuensi **membangun halaman rekap/laporan**: form HTML mengirim string kosong, dan filter dari URL tetap harus divalidasi.
 
 Tidak ada perubahan yang dilakukan untuk "mempermudah test". Setiap entri di atas punya test yang menegakkan perilaku barunya.

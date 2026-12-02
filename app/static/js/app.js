@@ -154,4 +154,11 @@
       window.setTimeout(function () { window.location.reload(); }, 900);
     }));
   }
+
+  const printButton = document.getElementById("print-report");
+  if (printButton) {
+    printButton.addEventListener("click", function () {
+      window.print();
+    });
+  }
 })();

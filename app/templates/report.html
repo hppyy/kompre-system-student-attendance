@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if form_error %}
+  <p class="flash is-error">{{ form_error }}</p>
+{% endif %}
+
+<form class="toolbar no-print" method="get" action="{{ url_for('pages.report') }}">
+  <label class="field">
+    <span>Periode</span>
+    <select name="period">
+      {% for value, label in [('weekly', 'Mingguan'), ('monthly', 'Bulanan'), ('custom', 'Kustom')] %}
+      <option value="{{ value }}" {{ 'selected' if filters.period == value else '' }}>
+        {{ label }}
+      </option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="field">
+    <span>Tanggal acuan</span>
+    <input type="date" name="date" value="{{ filters.date }}">
+  </label>
+  <label class="field">
+    <span>Mulai</span>
+    <input type="date" name="start_date" value="{{ filters.start_date }}">
+  </label>
+  <label class="field">
+    <span>Selesai</span>
+    <input type="date" name="end_date" value="{{ filters.end_date }}">
+  </label>
+
+  <select name="class_id">
+    <option value="">Semua kelas</option>
+    {% for item in classes %}
+    <option value="{{ item.id }}" {{ 'selected' if filters.class_id == item.id|string else '' }}>
+      {{ item.class_name }}
+    </option>
+    {% endfor %}
+  </select>
+
+  <button type="submit">Tampilkan</button>
+  <button type="button" id="print-report">Cetak</button>
+</form>
+
+<p class="muted no-print">
+  Mingguan dan bulanan memakai <strong>Tanggal acuan</strong>. Pilih
+  <strong>Kustom</strong> untuk memakai <strong>Mulai</strong> dan
+  <strong>Selesai</strong> secara langsung.
+</p>
+
+<header class="report-head">
+  <h2>Laporan {{ {'weekly': 'Mingguan', 'monthly': 'Bulanan', 'custom': 'Kustom'}[summary.period] }}</h2>
+  <p class="muted">
+    {{ summary.start_date }} s.d. {{ summary.end_date }}
+    {% if summary.class_id %}
+      {% for item in classes %}{% if item.id == summary.class_id %} — kelas {{ item.class_name }}{% endif %}{% endfor %}
+    {% else %}
+      — semua kelas
+    {% endif %}
+  </p>
+</header>
+
+<section class="card">
+  <h2>Total</h2>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th class="num">Jumlah</th>
+        <th class="num">Persentase</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for status in ['hadir', 'izin', 'sakit', 'alpa'] %}
+      <tr>
+        <td><span class="badge badge-status-{{ status }}">{{ status }}</span></td>
+        <td class="num">{{ summary.totals[status] }}</td>
+        <td class="num">{{ summary.percentage[status] }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th>Recorded</th>
+        <th class="num">{{ summary.totals.recorded }}</th>
+        <th class="num">100%</th>
+      </tr>
+    </tfoot>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Per kelas</h2>
+
+  {% if summary.by_class %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Kelas</th>
+        <th class="num">hadir</th>
+        <th class="num">izin</th>
+        <th class="num">sakit</th>
+        <th class="num">alpa</th>
+        <th class="num">Recorded</th>
+        <th class="num">% hadir</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in summary.by_class %}
+      <tr>
+        <td>{{ row.class_name }}</td>
+        <td class="num">{{ row.totals.hadir }}</td>
+        <td class="num">{{ row.totals.izin }}</td>
+        <td class="num">{{ row.totals.sakit }}</td>
+        <td class="num">{{ row.totals.alpa }}</td>
+        <td class="num">{{ row.totals.recorded }}</td>
+        <td class="num">{{ row.percentage.hadir }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Tidak ada absensi pada periode ini.</p>
+  {% endif %}
+</section>
+{% endblock %}

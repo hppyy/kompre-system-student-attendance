@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify, request
 from app.database import get_db
 from app.errors import json_body
 from app.services.attendance_service import AttendanceService
+from app.services.report_service import ReportService
 
 bp = Blueprint("api_attendance", __name__, url_prefix="/api/attendance")
 
@@ -35,6 +36,31 @@ def create_attendance():
 @bp.post("/bulk")
 def save_roster():
     return jsonify(service().save_roster(json_body())), 201
+
+
+@bp.get("/recap")
+def recap():
+    return jsonify(
+        ReportService(get_db()).recap(
+            start_date=request.args.get("start_date"),
+            end_date=request.args.get("end_date"),
+            class_id=request.args.get("class_id"),
+            student_id=request.args.get("student_id"),
+        )
+    )
+
+
+@bp.get("/report")
+def report():
+    return jsonify(
+        ReportService(get_db()).report(
+            period=request.args.get("period", "custom"),
+            date_value=request.args.get("date"),
+            start_date=request.args.get("start_date"),
+            end_date=request.args.get("end_date"),
+            class_id=request.args.get("class_id"),
+        )
+    )
 
 
 @bp.get("/<int:attendance_id>")

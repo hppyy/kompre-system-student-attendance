@@ -348,8 +348,68 @@ def test_dashboard_period_mode_has_no_unrecorded_count(db, make_student):
     assert dashboard["attendance"]["unrecorded"] is None
 
 
-def test_dashboard_rejects_future_reference(db):
-    tomorrow = (date.today() + timedelta(days=1)).isoformat()
-
+def test_dashboard_rejects_invalid_date_format(db):
     with pytest.raises(ApiError):
         service(db).dashboard("bukan-tanggal")
+
+
+# ---------------------------------------------------------------- filter id
+
+
+def test_recap_rejects_non_numeric_class_id(db):
+    with pytest.raises(ApiError) as error:
+        service(db).recap("2026-11-01", "2026-11-30", class_id="abc")
+
+    assert error.value.code == "validation_error"
+    assert error.value.http_status == 400
+
+
+def test_recap_rejects_non_numeric_student_id(db):
+    with pytest.raises(ApiError) as error:
+        service(db).recap("2026-11-01", "2026-11-30", student_id="abc")
+
+    assert error.value.code == "validation_error"
+
+
+def test_recap_treats_blank_class_id_as_no_filter(db, make_student, make_attendance):
+    class_id = make_class(db)
+    student_id = make_student(class_id=class_id)
+    make_attendance(student_id, class_id, attendance_date="2026-11-02")
+
+    summary = service(db).recap("2026-11-01", "2026-11-30", class_id="")
+
+    assert summary["class_id"] is None
+    assert summary["total"] == 1
+
+
+def test_report_rejects_non_numeric_class_id(db):
+    with pytest.raises(ApiError) as error:
+        service(db).report("monthly", "2026-11-15", class_id="abc")
+
+    assert error.value.code == "validation_error"
+
+
+def test_report_treats_blank_class_id_as_no_filter(db, make_student, make_attendance):
+    class_id = make_class(db)
+    student_id = make_student(class_id=class_id)
+    make_attendance(student_id, class_id, attendance_date="2026-11-02")
+
+    summary = service(db).report("monthly", "2026-11-15", class_id="")
+
+    assert summary["class_id"] is None
+    assert summary["totals"]["recorded"] == 1
+
+
+def test_resolve_range_treats_blank_string_as_missing(db):
+    with pytest.raises(ApiError) as error:
+        service(db).resolve_range("", "2026-11-30")
+
+    assert error.value.code == "invalid_range"
+
+
+def test_resolve_period_treats_blank_date_as_today(db):
+    name, start, end = service(db).resolve_period(
+        "monthly", "", today=date(2026, 11, 15)
+    )
+
+    assert (name, start, end) == ("monthly", "2026-11-01", "2026-11-30")

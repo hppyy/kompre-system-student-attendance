@@ -20,6 +20,10 @@
          class="{{ 'is-active' if active == 'attendance' else '' }}">Absensi</a>
       <a href="{{ url_for('pages.attendance_history') }}"
          class="{{ 'is-active' if active == 'history' else '' }}">Riwayat</a>
+      <a href="{{ url_for('pages.recap') }}"
+         class="{{ 'is-active' if active == 'recap' else '' }}">Rekap</a>
+      <a href="{{ url_for('pages.report') }}"
+         class="{{ 'is-active' if active == 'report' else '' }}">Laporan</a>
     </nav>
   </header>
 

@@ -4,9 +4,9 @@ Stack: pytest + Flask test client + SQLite sementara (temporary database). Semua
 
 Rencana awal (Phase 1): **74 test** dalam 11 file.
 
-Realisasi per akhir Phase 7: **363 test** dalam **19 file** — seluruhnya lulus. Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
+Realisasi per akhir Phase 8: **417 test** dalam **21 file** — seluruhnya lulus. Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
 
-> Angka di bawah adalah kondisi per akhir Phase 7, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2–6 serta `847adaa` (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
+> Angka di bawah adalah kondisi per akhir Phase 8, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2–7 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
 
 ---
 
@@ -87,14 +87,14 @@ FK diuji lewat `raw_connection`: tanpa `PRAGMA foreign_keys=ON` per koneksi, sem
 
 Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file dan jumlah yang benar-benar ada.
 
-| Lapisan | Rencana (Phase 1) | Realisasi (Phase 6) | Fokus | Jumlah |
+| Lapisan | Rencana (Phase 1) | Realisasi (Phase 8) | Fokus | Jumlah |
 |---|---|---|---|---|
 | Setup | `test_health.py` | `test_health.py` | app factory, health check | 2 |
 | DB | — | `test_database.py` | koneksi, FK pragma per koneksi, `init_db` idempoten | 7 |
 | DB | — | `test_schema.py` | constraint, unique, FK, index, CHECK status | 21 |
 | Domain | — | `test_entities.py` | dataclass entity konsisten dengan schema | 7 |
 | Unit | `test_services_attendance.py` | `test_attendance_service.py` | normalisasi status, gender, notes, duplikat, mismatch kelas, tanggal masa depan | 41 |
-| Unit | `test_services_report.py` | `test_report_service.py` | parse tanggal, rentang inklusif, preset weekly/monthly, persentase, zero-total | 32 |
+| Unit | `test_services_report.py` | `test_report_service.py` | parse tanggal, rentang inklusif, preset weekly/monthly, persentase, zero-total, filter id, nilai query kosong | 39 |
 | Unit | — | `test_errors.py` | helper validasi (`as_status`, `as_iso_date`, `as_int`, `as_notes`, `json_body`) | 39 |
 | Unit | — | `test_class_service.py` | CRUD kelas, unique, `class_not_empty`, deactivate vs hard delete | 29 |
 | Unit | — | `test_student_service.py` | CRUD siswa, NIS unik, gender, pindah kelas, deactivate | 37 |
@@ -104,15 +104,16 @@ Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file 
 | API | `test_api_students.py` | `test_api_students.py` | 200/201/400/404/409, gender, filter kelas | 14 |
 | API | `test_api_attendance.py` | `test_api_attendance.py` | CRUD, bulk upsert, duplikat, mismatch, filter, tanpa DELETE | 20 |
 | API | — | `test_api_dashboard.py` | bentuk JSON, hitungan cocok dengan record, daftar belum tercatat, filter tanggal/rentang | 16 |
-| API | `test_api_recap_report.py` | *(Phase 8–9)* | recap/report/dashboard, batas tanggal, persentase | — |
+| API | `test_api_recap_report.py` | `test_api_recap_report.py` | recap/report: bentuk JSON, batas tanggal inklusif, filter kelas/siswa, snapshot, periode weekly/monthly/custom, periode kosong, validasi 400 | 28 |
 | API | `test_api_errors.py` | `test_error_handlers.py` | envelope, 404/405/415 JSON, tanpa traceback | 5 |
 | UI | `test_ui_smoke.py` | `test_pages.py` | halaman kelas & siswa render | 14 |
 | UI | `test_ui_smoke.py` | `test_pages_attendance.py` | halaman absensi & riwayat, roster kosong, 4 status tampil | 12 |
 | UI | — | `test_pages_dashboard.py` | dashboard render, kartu, 4 status, daftar belum tercatat, fallback input salah | 14 |
+| UI | `test_ui_smoke.py` | `test_pages_recap_report.py` | rekap & laporan render, default periode, filter, empty state, fallback, tombol & CSS cetak, nav | 19 |
 
-Total realisasi per Phase 7: **363 test, 19 file, semuanya lulus.**
+Total realisasi per Phase 8: **417 test, 21 file, semuanya lulus.**
 
-Belum ada dan dijadwalkan pada phase berikutnya: `recap`/`report` (Phase 8–9), verifikasi error 500 dengan `TESTING=False` (Phase 10), smoke Docker (Phase 12).
+Belum ada dan dijadwalkan pada phase berikutnya: audit konsistensi kontrak seluruh endpoint (Phase 9), verifikasi error 500 dengan `TESTING=False` (Phase 10), smoke Docker (Phase 12).
 
 ## 4. Lima defect paling mungkin lolos
 

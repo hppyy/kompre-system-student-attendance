@@ -1,4 +1,4 @@
-# Phase Log — Catatan Pelaksanaan Phase 1–7
+# Phase Log — Catatan Pelaksanaan Phase 1–8
 
 Dokumen ini adalah jejak pelaksanaan yang bisa diverifikasi, bukan narasi. Setiap phase mencatat: apa yang dibangun, file yang berubah, perintah verifikasi, hasil test nyata, dan deviasi dari rencana.
 
@@ -24,7 +24,8 @@ python -m pytest -o addopts="" -q
 | 5 — Class and Student Management | `d360092` | **281 passed** | Selesai |
 | 6 — Attendance Recording | `394b308` | **329 passed** | Selesai |
 | — Dokumentasi D13–D17 + test D14 | `847adaa` | **330 passed** | Selesai |
-| 7 — Dashboard and Frontend Integration | *lihat `git log`* | **363 passed** | Selesai |
+| 7 — Dashboard and Frontend Integration | `670df4f` | **363 passed** | Selesai |
+| 8 — Recap and Period Reports | *lihat `git log`* | **417 passed** | Selesai |
 
 ---
 
@@ -194,17 +195,70 @@ Tidak ada `Traceback` di log server.
 
 ---
 
-## Yang belum ada di akhir Phase 7
+## Phase 8 — Recap and Period Reports
+
+**Dibangun:** halaman `/recap` (filter rentang tanggal, kelas, siswa) dan `/report` (periode mingguan/bulanan/kustom, filter kelas, tombol cetak). Dua endpoint baru: `GET /api/attendance/recap` dan `GET /api/attendance/report`. Aturan `@media print` menyembunyikan navigasi, form, dan pesan flash saat dicetak.
+
+**File:**
+- `app/services/report_service.py` — `_blank_to_none()`, `_optional_id()`; filter `class_id`/`student_id` divalidasi lewat `as_int()`; nilai query kosong dinormalisasi di `resolve_range()`/`resolve_period()`
+- `app/routes/api_attendance.py` — endpoint `recap` dan `report`
+- `app/routes/pages.py` — route `/recap` dan `/report` dengan fallback aman saat input tidak valid
+- `app/templates/recap.html`, `app/templates/report.html`, `app/templates/base.html` (nav Rekap & Laporan)
+- `app/static/js/app.js` — handler tombol `print-report`
+- `app/static/css/app.css` — `.report-head`, `@media print`
+- `tests/test_api_recap_report.py` (28), `tests/test_pages_recap_report.py` (19), `tests/test_report_service.py` (+7)
+
+**Verifikasi:** **417 passed** (48,02 s). Rincian kenaikan: 363 → +28 API → +19 halaman → +7 service.
+
+**Smoke server sungguhan** (port 5080, database temporer):
+
+```
+recap: 200 | total: 4 | by_status: {'alpa': 1, 'hadir': 1, 'izin': 1, 'sakit': 1}
+  percentage: {'alpa': 25.0, 'hadir': 25.0, 'izin': 25.0, 'sakit': 25.0}
+  statuses sum to total: True
+  by_student: [('Ayu', 2), ('Budi', 1), ('Citra', 1)]
+recap single day (inclusive): 200 | total: 2
+recap filter class: 200 | total: 3
+recap missing end: 400 | reversed: 400 | bad class id: 400 | blank class id: 200
+report weekly: 200 | 2026-11-02 -> 2026-11-08 | recorded: 3
+report monthly: 200 | 2026-11-01 -> 2026-11-30 | recorded: 4
+report custom: 200 | recorded: 3
+  by_class: [('VII-A', 3), ('VII-B', 1)]
+report leap feb: 200 | 2028-02-01 -> 2028-02-29
+report empty period: 200 | recorded: 0 | by_class: []
+report unknown period: 400 | custom no dates: 400 | bad class id: 400
+page /recap: 200 | has totals: True | has student: True
+page /report: 200 | monthly label: True | print button: True | no-print form: True | per class: True
+page /report custom no dates: 200 | error shown: True | fallback monthly: True
+print stylesheet: 200 | @media print: True | hides toolbar: True
+print handler: 200 | window.print: True
+nav recap/report: 200 True
+```
+
+Tidak ada `Traceback` di log server.
+
+**Dua bug nyata yang tertangkap sebelum UI ditulis:**
+- Filter `class_id`/`student_id` dari query string diteruskan mentah ke SQL. `?class_id=abc` menghasilkan daftar kosong dengan status 200, bukan 400. Ditambahkan `_optional_id()` berbasis `as_int()`.
+- `?date=` (string kosong) lolos pemeriksaan `is not None`, lalu gagal sebagai "harus berformat". Padahal form HTML mengirim field kosong sebagai `""`. Ditambahkan `_blank_to_none()` sehingga kosong = tidak diisi.
+
+**Kesalahan pada test saya sendiri:** assertion filter kelas memeriksa seluruh HTML, sehingga nama siswa di dropdown filter ikut terhitung dan test gagal. Diperbaiki dengan memeriksa hanya bagian tabel hasil (`split("Rekap per siswa")[1]`), bukan melonggarkan assertion.
+
+**Perbaikan nama test:** `test_dashboard_rejects_future_reference` → `test_dashboard_rejects_invalid_date_format`. Nama lama menyesatkan: yang diuji adalah format tanggal, dan sejak D19 tanggal masa depan memang boleh dibaca.
+
+**Deviasi:** D21 (nilai query kosong = tidak difilter), D22 (filter id divalidasi sebagai integer positif). Lihat `docs/implementation-notes.md`.
+
+---
+
+## Yang belum ada di akhir Phase 8
 
 Disebutkan eksplisit agar tidak diklaim selesai:
 
 | Belum ada | Dijadwalkan |
 |---|---|
-| Rekap & laporan periode (`/recap`, `/report`, `GET /api/attendance/recap`, `/report`) | Phase 8 |
-| `test_api_recap_report.py` | Phase 8–9 |
 | Audit konsistensi seluruh kontrak API | Phase 9 |
 | Verifikasi error 500 dengan `TESTING=False` | Phase 10 |
 | Audit keamanan input | Phase 10 |
+| Uji independen alur kerja oleh QA | Phase 11 |
 | Dockerfile & smoke container | Phase 12 |
 | `docs/architecture.md`, `docs/database.md` | Phase 13 |
 | `docs/PANDUAN-PRESENTASI.md` (pilihan B: ditulis utuh di akhir) | Phase 13 |
@@ -222,12 +276,13 @@ git checkout 6d315b9 && python -m pytest -o addopts="" -q   # 172 passed
 git checkout d360092 && python -m pytest -o addopts="" -q   # 281 passed
 git checkout 394b308 && python -m pytest -o addopts="" -q   # 329 passed
 git checkout 847adaa && python -m pytest -o addopts="" -q   # 330 passed
+git checkout 670df4f && python -m pytest -o addopts="" -q   # 363 passed
 ```
 
-Phase 7 tidak punya hash tetap di dokumen ini; temukan dengan:
+Phase 8 belum punya hash tetap di dokumen ini (hash baru diketahui setelah commit); temukan dengan:
 
 ```bash
-git log --oneline --grep="phase 7"
+git log --oneline --grep="phase 8"
 ```
 
 Smoke server Phase 6 dan 7 memakai database terpisah (`DATABASE` diarahkan ke file temporer) sehingga database pengembang tidak tersentuh.
