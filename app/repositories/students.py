@@ -124,6 +124,21 @@ class StudentRepository:
     def list_by_class(self, class_id: int) -> list[dict[str, Any]]:
         return self.list(class_id=class_id)
 
+    def attendance_summary(self, student_id: int) -> dict[str, int]:
+        """Total absensi per status untuk satu siswa."""
+        row = self.connection.execute(
+            "SELECT"
+            " SUM(CASE WHEN status = 'hadir' THEN 1 ELSE 0 END) AS hadir,"
+            " SUM(CASE WHEN status = 'izin'  THEN 1 ELSE 0 END) AS izin,"
+            " SUM(CASE WHEN status = 'sakit' THEN 1 ELSE 0 END) AS sakit,"
+            " SUM(CASE WHEN status = 'alpa'  THEN 1 ELSE 0 END) AS alpa,"
+            " COUNT(*) AS total"
+            " FROM attendance WHERE student_id = ?",
+            (student_id,),
+        ).fetchone()
+
+        return {key: row[key] or 0 for key in ("hadir", "izin", "sakit", "alpa", "total")}
+
 
 def to_entity(row: dict[str, Any]) -> Student:
     """Mengubah baris hasil JOIN menjadi entity ``Student``."""

@@ -16,7 +16,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 2 — Project Setup | **Selesai** — skeleton Flask, health check, test runner |
 | 3 — Database and Domain Models | **Selesai** — koneksi SQLite, skema, entity, test constraint |
 | 4 — Repositories and Core Services | **Selesai** — repository, service absensi/rekap, error envelope |
-| 5–14 | Belum dimulai |
+| 5 — Class and Student Management | **Selesai** — service + API + halaman kelas & siswa |
+| 6–14 | Belum dimulai |
 
 ## Dokumen perencanaan
 
@@ -46,13 +47,34 @@ app/
 ├── errors.py        ApiError + validasi input + JSON error handler
 ├── models/          dataclass entity
 ├── repositories/    akses SQL (classes, students, attendance)
-├── services/        aturan bisnis (absensi, rekap/laporan)
+├── services/        aturan bisnis (kelas, siswa, absensi, rekap/laporan)
 ├── routes/          blueprint halaman + API
-├── templates/
-└── static/
+├── templates/       layout dan halaman kelas/siswa
+└── static/          CSS dan JavaScript
 tests/
 docs/
 ```
+
+## Halaman yang tersedia
+
+| Route | Isi |
+|---|---|
+| `/classes` | daftar kelas, pencarian, tambah, aktif/nonaktif, hapus |
+| `/classes/<id>` | detail kelas + roster siswa |
+| `/students` | daftar siswa, filter kelas, pencarian, tambah |
+| `/students/<id>` | profil siswa + ringkasan absensi |
+
+Form memakai `fetch()` ke REST API sehingga validasi hanya ada di service. Belum ada halaman absensi, dashboard, rekap, dan laporan — itu Phase 6–8.
+
+## Kebijakan hapus
+
+| Kondisi | Hasil |
+|---|---|
+| Kelas masih punya siswa aktif | **409** `class_not_empty` |
+| Kelas/siswa punya histori absensi | **deactivate** (`is_active = 0`) |
+| Tanpa histori | **hard delete** |
+
+Riwayat absensi tidak pernah hilang: baris yang dirujuk dilindungi `ON DELETE RESTRICT`.
 
 ## Lapisan
 

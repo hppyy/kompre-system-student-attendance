@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card">
+  <dl class="facts">
+    <dt>Nama kelas</dt>
+    <dd>{{ class.class_name }}</dd>
+    <dt>Status</dt>
+    <dd>
+      {% if class.is_active %}
+        <span class="badge badge-ok">Aktif</span>
+      {% else %}
+        <span class="badge badge-off">Nonaktif</span>
+      {% endif %}
+    </dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>Roster siswa</h2>
+
+  {% if students %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>NIS</th>
+        <th>Nama</th>
+        <th>Gender</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for student in students %}
+      <tr>
+        <td>{{ student.nis or '—' }}</td>
+        <td><a href="{{ url_for('pages.students_detail', student_id=student.id) }}">{{ student.full_name }}</a></td>
+        <td>{{ student.gender or '—' }}</td>
+        <td>
+          {% if student.is_active %}
+            <span class="badge badge-ok">Aktif</span>
+          {% else %}
+            <span class="badge badge-off">Nonaktif</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Belum ada siswa pada kelas ini.</p>
+  {% endif %}
+</section>
+
+<a class="button" href="{{ url_for('pages.classes_list') }}">Kembali ke daftar kelas</a>
+{% endblock %}

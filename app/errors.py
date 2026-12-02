@@ -241,6 +241,22 @@ def as_payload(payload: Any) -> dict[str, Any]:
     return payload
 
 
+def json_body() -> dict[str, Any]:
+    """Mengambil body JSON dari request aktif.
+
+    Content-Type selain JSON ditolak dengan 415 agar klien tahu masalahnya
+    adalah format, bukan isi field.
+    """
+    if not request.is_json:
+        raise ApiError(
+            "unsupported_media_type",
+            "Body request harus berformat application/json.",
+            http_status=415,
+        )
+
+    return as_payload(request.get_json(silent=True))
+
+
 # --------------------------------------------------------------------------
 # Flask error handler
 # --------------------------------------------------------------------------

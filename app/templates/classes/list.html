@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block content %}
+<form class="toolbar" method="get" action="{{ url_for('pages.classes_list') }}">
+  <input type="search" name="q" value="{{ search }}" placeholder="Cari nama kelas…">
+  <label class="checkbox">
+    <input type="checkbox" name="include_inactive" value="true"
+           {{ 'checked' if include_inactive else '' }}>
+    Tampilkan nonaktif
+  </label>
+  <button type="submit">Cari</button>
+</form>
+
+<section class="card">
+  <h2>Tambah kelas</h2>
+  <form id="class-form" class="inline-form">
+    <input type="text" name="class_name" maxlength="50" required
+           placeholder="Contoh: VII-A">
+    <button type="submit">Simpan</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Daftar kelas</h2>
+
+  {% if classes %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Nama kelas</th>
+        <th class="num">Siswa aktif</th>
+        <th>Status</th>
+        <th class="actions">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in classes %}
+      <tr>
+        <td><a href="{{ url_for('pages.classes_detail', class_id=item.id) }}">{{ item.class_name }}</a></td>
+        <td class="num">{{ item.student_count }}</td>
+        <td>
+          {% if item.is_active %}
+            <span class="badge badge-ok">Aktif</span>
+          {% else %}
+            <span class="badge badge-off">Nonaktif</span>
+          {% endif %}
+        </td>
+        <td class="actions">
+          <button type="button" data-toggle-class="{{ item.id }}"
+                  data-active="{{ 'true' if item.is_active else 'false' }}">
+            {{ 'Nonaktifkan' if item.is_active else 'Aktifkan' }}
+          </button>
+          <button type="button" class="danger" data-delete-class="{{ item.id }}">Hapus</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Belum ada kelas. Tambahkan kelas pertama di atas.</p>
+  {% endif %}
+</section>
+{% endblock %}

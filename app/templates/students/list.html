@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block content %}
+<form class="toolbar" method="get" action="{{ url_for('pages.students_list') }}">
+  <input type="search" name="q" value="{{ search }}" placeholder="Cari nama atau NIS…">
+  <select name="class_id">
+    <option value="">Semua kelas</option>
+    {% for item in classes %}
+    <option value="{{ item.id }}" {{ 'selected' if selected_class == item.id|string else '' }}>
+      {{ item.class_name }}{% if not item.is_active %} (nonaktif){% endif %}
+    </option>
+    {% endfor %}
+  </select>
+  <label class="checkbox">
+    <input type="checkbox" name="include_inactive" value="true"
+           {{ 'checked' if include_inactive else '' }}>
+    Tampilkan nonaktif
+  </label>
+  <button type="submit">Terapkan</button>
+</form>
+
+<section class="card">
+  <h2>Tambah siswa</h2>
+  <form id="student-form" class="inline-form">
+    <input type="text" name="nis" maxlength="30" placeholder="NIS (opsional)">
+    <input type="text" name="full_name" maxlength="100" required placeholder="Nama lengkap">
+    <select name="gender">
+      <option value="">Gender (opsional)</option>
+      <option value="L">Laki-laki</option>
+      <option value="P">Perempuan</option>
+    </select>
+    <select name="class_id" required>
+      <option value="">Pilih kelas</option>
+      {% for item in classes %}
+        {% if item.is_active %}
+        <option value="{{ item.id }}">{{ item.class_name }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+    <button type="submit">Simpan</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Daftar siswa</h2>
+
+  {% if students %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>NIS</th>
+        <th>Nama</th>
+        <th>Gender</th>
+        <th>Kelas</th>
+        <th>Status</th>
+        <th class="actions">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for student in students %}
+      <tr>
+        <td>{{ student.nis or '—' }}</td>
+        <td><a href="{{ url_for('pages.students_detail', student_id=student.id) }}">{{ student.full_name }}</a></td>
+        <td>{{ student.gender or '—' }}</td>
+        <td>{{ student.class_name }}</td>
+        <td>
+          {% if student.is_active %}
+            <span class="badge badge-ok">Aktif</span>
+          {% else %}
+            <span class="badge badge-off">Nonaktif</span>
+          {% endif %}
+        </td>
+        <td class="actions">
+          <button type="button" class="danger" data-delete-student="{{ student.id }}">Hapus</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Belum ada siswa yang cocok dengan filter.</p>
+  {% endif %}
+</section>
+{% endblock %}

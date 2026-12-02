@@ -87,10 +87,17 @@ class ClassRepository:
         self.connection.execute("DELETE FROM classes WHERE id = ?", (class_id,))
         self.connection.commit()
 
-    def count_students(self, class_id: int) -> int:
-        return self.connection.execute(
-            "SELECT COUNT(*) FROM students WHERE class_id = ?", (class_id,)
-        ).fetchone()[0]
+    def count_students(self, class_id: int, active_only: bool = False) -> int:
+        """Jumlah siswa pada kelas.
+
+        ``active_only=True`` dipakai kebijakan hapus kelas: siswa yang sudah
+        nonaktif tidak lagi menghalangi kelas untuk dihapus, tetapi baris
+        absensinya tetap dilindungi foreign key.
+        """
+        query = "SELECT COUNT(*) FROM students WHERE class_id = ?"
+        if active_only:
+            query += " AND is_active = 1"
+        return self.connection.execute(query, (class_id,)).fetchone()[0]
 
     def count_attendance(self, class_id: int) -> int:
         return self.connection.execute(
@@ -102,3 +109,33 @@ class ClassRepository:
         if active_only:
             query += " WHERE is_active = 1"
         return self.connection.execute(query).fetchone()[0]
+
+    def list_with_counts(
+        self, search: str | None = None, include_inactive: bool = False
+    ) -> list[dict[str, Any]]:
+        """Daftar kelas beserta jumlah siswa aktif, dalam satu query."""
+        query = (
+            "SELECT c.*,"
+            " (SELECT COUNT(*) FROM students s"
+            "  WHERE s.class_id = c.id AND s.is_active = 1) AS student_count"
+            " FROM classes c"
+        )
+        conditions: list[str] = []
+        params: list[Any] = []
+
+        if not include_inactive:
+            conditions.append("c.is_active = 1")
+
+        if search:
+            conditions.append("LOWER(c.class_name) LIKE ?")
+            params.append(f"%{search.lower()}%")
+
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+
+        query += " ORDER BY c.id ASC"
+
+        return [
+            {**dict(row), "is_active": bool(row["is_active"])}
+            for row in self.connection.execute(query, params)
+        ]

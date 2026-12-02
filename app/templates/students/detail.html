@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card">
+  <dl class="facts">
+    <dt>NIS</dt>
+    <dd>{{ student.nis or '—' }}</dd>
+    <dt>Nama</dt>
+    <dd>{{ student.full_name }}</dd>
+    <dt>Gender</dt>
+    <dd>{{ student.gender or '—' }}</dd>
+    <dt>Kelas</dt>
+    <dd>{{ student.class_name }}</dd>
+    <dt>Status</dt>
+    <dd>
+      {% if student.is_active %}
+        <span class="badge badge-ok">Aktif</span>
+      {% else %}
+        <span class="badge badge-off">Nonaktif</span>
+      {% endif %}
+    </dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2>Ringkasan absensi</h2>
+
+  {% if attendance_summary.total %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Status</th>
+        <th class="num">Jumlah</th>
+        <th class="num">Persentase</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Hadir</td><td class="num">{{ attendance_summary.hadir }}</td><td class="num">{{ attendance_summary.percentage.hadir }}%</td></tr>
+      <tr><td>Izin</td><td class="num">{{ attendance_summary.izin }}</td><td class="num">{{ attendance_summary.percentage.izin }}%</td></tr>
+      <tr><td>Sakit</td><td class="num">{{ attendance_summary.sakit }}</td><td class="num">{{ attendance_summary.percentage.sakit }}%</td></tr>
+      <tr><td>Alpa</td><td class="num">{{ attendance_summary.alpa }}</td><td class="num">{{ attendance_summary.percentage.alpa }}%</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><th>Total</th><th class="num">{{ attendance_summary.total }}</th><th></th></tr>
+    </tfoot>
+  </table>
+  {% else %}
+  <p class="muted">Belum ada catatan absensi untuk siswa ini.</p>
+  {% endif %}
+</section>
+
+<a class="button" href="{{ url_for('pages.students_list') }}">Kembali ke daftar siswa</a>
+{% endblock %}

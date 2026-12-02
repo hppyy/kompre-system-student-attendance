@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }} — Absensi Siswa</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('pages.classes_list') }}">Absensi Siswa</a>
+    <nav class="nav">
+      <a href="{{ url_for('pages.classes_list') }}"
+         class="{{ 'is-active' if active == 'classes' else '' }}">Kelas</a>
+      <a href="{{ url_for('pages.students_list') }}"
+         class="{{ 'is-active' if active == 'students' else '' }}">Siswa</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1>{{ page_title }}</h1>
+
+    <div id="flash" class="flash" hidden></div>
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <p>Student Attendance Management System — untuk siswa sekolah.</p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
