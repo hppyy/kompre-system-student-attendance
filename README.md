@@ -14,7 +14,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 |---|---|
 | 1 — Analysis and Planning | **Selesai, disetujui owner** |
 | 2 — Project Setup | **Selesai** — skeleton Flask, health check, test runner |
-| 3–14 | Belum dimulai |
+| 3 — Database and Domain Models | **Selesai** — koneksi SQLite, skema, entity, test constraint |
+| 4–14 | Belum dimulai |
 
 ## Dokumen perencanaan
 
@@ -58,10 +59,13 @@ docs/
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+python -m flask --app app init-db
 python -m flask --app app run
 ```
 
 Health check: <http://127.0.0.1:5000/health> → `{"status": "ok", "service": "student-attendance"}`
+
+Perintah `init-db` membuat `instance/attendance.db` beserta tabel dan index. Perintah ini aman dijalankan berulang karena semua statement memakai `IF NOT EXISTS`.
 
 Konfigurasi dibaca dari environment variable; salin `.env.example` menjadi `.env` bila perlu mengubah `SECRET_KEY` atau `DATABASE`. File `.env` dan database lokal sudah dikecualikan di `.gitignore`.
 

@@ -14,6 +14,10 @@ def create_app(config_object: type = Config) -> Flask:
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_object)
 
+    from app import database
+
+    database.init_app(app)
+
     # Blueprint halaman dan API didaftarkan bertahap pada phase berikutnya.
     from app.routes.health import bp as health_bp
 
