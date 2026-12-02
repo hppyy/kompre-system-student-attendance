@@ -1,4 +1,4 @@
-# Phase Log — Catatan Pelaksanaan Phase 1–10
+# Phase Log — Catatan Pelaksanaan Phase 1–11
 
 Dokumen ini adalah jejak pelaksanaan yang bisa diverifikasi, bukan narasi. Setiap phase mencatat: apa yang dibangun, file yang berubah, perintah verifikasi, hasil test nyata, dan deviasi dari rencana.
 
@@ -27,7 +27,8 @@ python -m pytest -o addopts="" -q
 | 7 — Dashboard and Frontend Integration | `670df4f` | **363 passed** | Selesai |
 | 8 — Recap and Period Reports | `51e482e` | **417 passed** | Selesai |
 | 9 — REST API Completion | `e27c716` | **430 passed** | Selesai |
-| 10 - Error Handling and Security Basics | `b7fe74b` | **454 passed** | Selesai |
+| 10 — Error Handling and Security Basics | `b7fe74b` | **454 passed** | Selesai |
+| 11 — Automated Testing and QA | *lihat `git log`* | **454 passed** (QA live 168/168) | Selesai |
 
 ---
 
@@ -353,13 +354,34 @@ Juga diverifikasi langsung: `Config.DEBUG` default `False`, dan `FLASK_DEBUG=1` 
 
 ---
 
-## Yang belum ada di akhir Phase 10
+## Phase 11 — Automated Testing and QA
+
+**Suite otomatis:** **454 passed** dalam **48,44 s** pada commit `d13c1d1` (24 file). Tidak ada test baru; Phase 11 memverifikasi perilaku yang sudah ada.
+
+**QA black-box (terpisah dari pytest):** server Flask asli dijalankan pada port bebas dengan database temporer, lalu diuji lewat HTTP: **168 pemeriksaan, 168 lulus, 0 gagal**. Log server: 0 traceback, 0 respons HTTP 500. Laporan lengkap ada di `docs/qa-report-phase-11.md`.
+
+Cakupan: kelas, siswa, absensi, bulk upsert, filter/urutan, dashboard, rekap, laporan, error 404/405/413/415, halaman HTML, escaping XSS, dan integritas DB (6 baris absensi, tanpa data yatim, unique index, FK).
+
+**Temuan:**
+1. **Dokumentasi** — absensi bertanggal masa depan tertulis `invalid_date` di `docs/api-specification.md` dan `docs/test-plan.md`, padahal implementasi mengembalikan `validation_error` dan dokumen yang sama menyatakan tidak ada kode `invalid_date`. Diperbaiki; tidak ada perubahan kode.
+2. **Kesalahan harness, bukan aplikasi** — delapan assertion awal gagal karena aritmetika tanggal QA yang salah, satu assertion karena `/students` memang hanya menampilkan siswa aktif, dan satu crash karena parameter harness belum lengkap; harness dikoreksi. Aplikasi tidak diubah untuk memenuhi ekspektasi yang salah.
+
+**Transparansi:** percobaan menugaskan subagent QA ditolak permission harness (`Permission denied: subagent`). QA dijalankan inline dengan harness terpisah; tidak ada klaim bahwa agent QA independen benar-benar berjalan.
+
+**Batas:** tanpa browser driver (HTML diverifikasi lewat HTTP dan assertion teks), tanpa uji race paralel/load; Docker diuji pada Phase 12.
+
+**File:** `docs/qa-report-phase-11.md` (baru), `docs/api-specification.md`, `docs/test-plan.md`, `docs/phase-log.md`, `README.md`.
+
+**Deviasi:** tidak ada.
+
+---
+
+## Yang belum ada di akhir Phase 11
 
 Disebutkan eksplisit agar tidak diklaim selesai:
 
 | Belum ada | Dijadwalkan |
 |---|---|
-| Uji independen alur kerja oleh QA | Phase 11 |
 | Dockerfile & smoke container | Phase 12 |
 | `docs/architecture.md`, `docs/database.md` | Phase 13 |
 | `docs/PANDUAN-PRESENTASI.md` (pilihan B: ditulis utuh di akhir) | Phase 13 |
@@ -381,8 +403,9 @@ git checkout 670df4f && python -m pytest -o addopts="" -q   # 363 passed
 git checkout 51e482e && python -m pytest -o addopts="" -q   # 417 passed
 git checkout e27c716 && python -m pytest -o addopts="" -q   # 430 passed
 git checkout b7fe74b && python -m pytest -o addopts="" -q   # 454 passed
+# Phase 11: hash dicatat setelah commit phase dibuat (QA live: 168/168)
 ```
 
-Phase berikutnya: hash dicatat setelah commit phase tersebut dibuat, lalu diisi di sini pada koreksi dokumentasi berikutnya.
+QA black-box Phase 11 memakai harness temporer dengan database terpisah; lihat `docs/qa-report-phase-11.md` untuk perintah dan batasnya.
 
 Smoke server Phase 6 dan 7 memakai database terpisah (`DATABASE` diarahkan ke file temporer) sehingga database pengembang tidak tersentuh.

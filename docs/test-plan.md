@@ -4,9 +4,9 @@ Stack: pytest + Flask test client + SQLite sementara (temporary database). Semua
 
 Rencana awal (Phase 1): **74 test** dalam 11 file.
 
-Realisasi per akhir Phase 10: **454 test** dalam **24 file** - seluruhnya lulus. Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
+Realisasi per akhir Phase 11: **454 test** dalam **24 file** - seluruhnya lulus, ditambah **QA black-box 168/168** pada server asli (bukan bagian dari pytest; lihat `docs/qa-report-phase-11.md`). Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
 
-> Angka di bawah adalah kondisi per akhir Phase 10, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2-9 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
+> Angka di bawah adalah kondisi per akhir Phase 11, diverifikasi dengan `pytest --collect-only` pada working tree dan dengan menjalankan suite di setiap commit Phase 2-10 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
 
 ---
 
@@ -39,7 +39,7 @@ FK diuji lewat `raw_connection`: tanpa `PRAGMA foreign_keys=ON` per koneksi, sem
 - `start_date == end_date` → 200, mencakup hari itu.
 - `start_date > end_date` → 400 `invalid_range`.
 - Hanya salah satu batas dikirim → 400.
-- `2026-02-30`, `02-12-2026`, `2026-13-01` → 400 `invalid_date`.
+- `2026-02-30`, `02-12-2026`, `2026-13-01` → 400 `validation_error`.
 - `2028-02-29` diterima; `2027-02-29` → 400.
 - Tanggal masa depan untuk absensi → 400.
 - Record pada `end_date` ikut terhitung; `end_date + 1` tidak.
@@ -114,9 +114,13 @@ Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file 
 | Keamanan | — | `test_security.py` | SQL injection pada search/filter/nama, mass assignment, escaping HTML | 10 |
 | Keamanan | — | `test_config.py` | parsing `FLASK_DEBUG`, default mati | 10 |
 
-Total realisasi per Phase 10: **454 test, 24 file, semuanya lulus.**
+Total realisasi per Phase 11: **454 test, 24 file, semuanya lulus.**
 
-Belum ada dan dijadwalkan pada phase berikutnya: uji independen QA (Phase 11), smoke Docker (Phase 12).
+Belum ada dan dijadwalkan pada phase berikutnya: smoke Docker (Phase 12).
+
+## 3a. QA black-box Phase 11
+
+QA dijalankan terpisah dari suite pytest: server Flask asli + database SQLite temporer, diuji lewat HTTP, lalu database diperiksa langsung. Hasil: **168 pemeriksaan, 168 lulus, 0 gagal**, log server tanpa traceback dan tanpa HTTP 500. Tidak ada defect aplikasi; satu kontradiksi dokumentasi (`invalid_date`) ditemukan dan diperbaiki. Metode, cakupan, temuan, dan batas lengkap ada di `docs/qa-report-phase-11.md`.
 
 ## 4. Lima defect paling mungkin lolos
 

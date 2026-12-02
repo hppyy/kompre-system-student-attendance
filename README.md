@@ -22,7 +22,8 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 8 — Recap and Period Reports | **Selesai** — rekap per siswa/kelas/status, laporan periode, halaman cetak |
 | 9 — REST API Completion | **Selesai** — audit 18 endpoint, filter kosong, pesan error Indonesia, test kontrak |
 | 10 — Error Handling and Security Basics | **Selesai** — handler 500, audit SQL/input, escaping, debug mati default |
-| 11–14 | Belum dimulai |
+| 11 — Automated Testing and QA | **Selesai** — 454 test lulus, QA black-box 168/168, temuan dokumentasi diperbaiki |
+| 12–14 | Belum dimulai |
 
 ## Dokumentasi
 
@@ -30,12 +31,13 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 
 - `docs/phase-1-design.md` — requirement, keputusan desain, arsitektur, class design, ERD/DDL, aturan bisnis, page map.
 - `docs/api-specification.md` — kontrak endpoint, error envelope, tabel validasi, contoh response.
-- `docs/test-plan.md` — rencana test awal, realisasi per Phase 9, fixture, dan defect yang paling mungkin lolos.
+- `docs/test-plan.md` — rencana test awal, realisasi per Phase 11, fixture, dan defect yang paling mungkin lolos.
 
 **Pelaksanaan:**
 
 - `docs/phase-log.md` — jejak per phase: yang dibangun, file, perintah verifikasi, hasil test nyata, deviasi.
 - `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D24), lengkap dengan alasan dan bukti test.
+- `docs/qa-report-phase-11.md` — metode, cakupan, hasil (168/168), batas, dan temuan QA black-box.
 
 `docs/PANDUAN-PRESENTASI.md` akan ditulis utuh pada Phase 13, setelah fitur, Docker, dan audit selesai — agar tidak memuat klaim yang belum terverifikasi.
 
@@ -197,7 +199,7 @@ Konfigurasi dibaca dari environment variable. `.env.example` adalah daftar nilai
 python -m pytest
 ```
 
-Per akhir Phase 10: **454 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
+Per akhir Phase 11: **454 test, semuanya lulus**, ditambah QA black-box **168/168** pada server asli (lihat `docs/qa-report-phase-11.md`). Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
 
 ## Limitasi yang diterima
 

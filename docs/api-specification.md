@@ -54,7 +54,7 @@ Pesan `message` untuk error bawaan Flask (404, 405, 413, 415) juga berbahasa Ind
 | `gender` | opsional, `L` atau `P` (case-insensitive), disimpan uppercase | 400 `invalid_gender` |
 | `class_id` | wajib, integer, harus ada & aktif | 400 `validation_error` / `inactive_reference` |
 | `student_id` | wajib, integer, harus ada & aktif | 400 `validation_error` / `inactive_reference` |
-| `attendance_date` | wajib, ISO valid, tidak boleh masa depan | 400 `invalid_date` |
+| `attendance_date` | wajib, ISO valid, tidak boleh masa depan | 400 `validation_error` |
 | `status` | wajib, salah satu `hadir`/`izin`/`sakit`/`alpa` setelah `strip().lower()` | 400 `invalid_status` |
 | `notes` | opsional, maks 255 char, kosong → `null` | 400 `validation_error` |
 | `is_active` | opsional, boolean | 400 `validation_error` |
