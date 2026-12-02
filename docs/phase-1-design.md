@@ -176,6 +176,7 @@ Catatan teknis:
 - `notes` opsional, maks 255 karakter; string kosong disimpan sebagai `NULL`.
 - Tidak boleh memakai `INSERT OR REPLACE` (membuat rowid baru dan menghapus jejak histori).
 - Bulk save roster: **satu transaksi**, all-or-nothing. Satu baris tidak valid → seluruh batch dibatalkan (400/409).
+  > **Revisi (D13, Phase 6):** bulk kini **upsert** — record `(student_id, attendance_date)` yang sudah ada diperbarui di tempat (`id`/`created_at` tetap), bukan 409. Response menambah `created`/`updated`. Lihat `docs/implementation-notes.md`.
 
 ### 6.2 Kelas
 
@@ -184,6 +185,7 @@ Catatan teknis:
   - masih ada siswa terdaftar di kelas itu → **409** `class_not_empty` (pindahkan atau nonaktifkan siswa dulu);
   - ada histori absensi → **deactivate** (`is_active = 0`), **200** `{"deactivated": true}`;
   - tanpa siswa dan tanpa histori → **hard delete**, **200** `{"deleted": true}`.
+  > **Revisi (D14, Phase 5):** `class_not_empty` hanya menghitung siswa **aktif**. Kelas yang hanya berisi siswa nonaktif **dinonaktifkan**, bukan di-hard-delete, karena `ON DELETE RESTRICT` akan menolak. Lihat `docs/implementation-notes.md`.
 - Reaktivasi lewat `PUT /api/classes/<id>` dengan `{"is_active": 1}`.
 
 ### 6.3 Siswa

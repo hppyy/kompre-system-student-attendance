@@ -14,20 +14,19 @@ Semua error `/api` memakai bentuk yang sama:
 {
   "error": {
     "code": "duplicate_attendance",
-    "message": "Attendance already recorded for this student on 2026-12-02.",
-    "fields": { "student_id": "already recorded" }
+    "message": "Absensi siswa ini pada 2026-12-02 sudah tercatat.",
+    "fields": { "student_id": "sudah tercatat pada tanggal tersebut" }
   }
 }
 ```
 
-`fields` opsional dan hanya berisi field yang gagal validasi. Body error tidak pernah memuat traceback.
+`fields` opsional dan hanya berisi field yang gagal validasi. Body error tidak pernah memuat traceback. Pesan `message` berbahasa Indonesia; `code` tetap bahasa Inggris agar stabil untuk klien.
 
 | HTTP | `code` | Kapan |
 |---|---|---|
 | 400 | `validation_error` | field wajib kosong, format salah, nilai di luar aturan |
 | 400 | `invalid_status` | status bukan salah satu dari 4 nilai |
 | 400 | `invalid_gender` | gender bukan `L`/`P` |
-| 400 | `invalid_date` | tanggal tidak valid / format salah |
 | 400 | `invalid_range` | `start_date > end_date` atau hanya satu batas dikirim |
 | 400 | `class_mismatch` | `class_id` tidak sama dengan kelas siswa saat ini |
 | 400 | `inactive_reference` | siswa/kelas yang dirujuk nonaktif |
@@ -36,9 +35,12 @@ Semua error `/api` memakai bentuk yang sama:
 | 409 | `duplicate_attendance` | absensi siswa+tanggal sudah ada |
 | 409 | `duplicate_class` | `class_name` sudah dipakai |
 | 409 | `duplicate_nis` | NIS sudah dipakai |
-| 409 | `class_not_empty` | kelas masih memiliki siswa terdaftar |
-| 415 | `unsupported_media_type` | body bukan `application/json` |
+| 409 | `class_not_empty` | kelas masih memiliki siswa **aktif** (lihat D14) |
+| 413 | `payload_too_large` | body melebihi `MAX_CONTENT_LENGTH` (1 MB) |
+| 415 | `unsupported_media_type` | body bukan `application/json` (lihat D15) |
 | 500 | `internal_error` | kegagalan tak terduga, pesan generik |
+
+Catatan: **tidak ada** kode `invalid_date` tersendiri. Tanggal yang salah format atau mustahil (mis. `2026-02-30`) dilaporkan sebagai `validation_error` dengan `fields` menunjuk `start_date`/`end_date`/`attendance_date`.
 
 ## 2. Tabel validasi
 
@@ -154,7 +156,7 @@ Query: `date`, `class_id`, `student_id`, `status`, `start_date`, `end_date`.
 - siswa/kelas tidak ada atau nonaktif → **400**
 
 ### `POST /api/attendance/bulk`
-Simpan roster satu kelas dalam satu transaksi (all-or-nothing).
+Simpan roster satu kelas untuk satu tanggal. **Upsert**, bukan insert-only.
 
 ```json
 {
@@ -166,8 +168,26 @@ Simpan roster satu kelas dalam satu transaksi (all-or-nothing).
   ]
 }
 ```
-→ **201** `{ "saved": 2, "records": [ ...objek absensi... ] }`.
-Satu entri tidak valid → seluruh batch dibatalkan, tidak ada baris tersimpan.
+→ **201**
+```json
+{
+  "saved": 2,
+  "created": 1,
+  "updated": 1,
+  "records": [ ...objek absensi... ]
+}
+```
+
+Perilaku per entri:
+
+| Kondisi `(student_id, attendance_date)` | Aksi | Dihitung sebagai |
+|---|---|---|
+| belum ada | `INSERT` | `created` |
+| sudah ada | `UPDATE` di tempat — `id` dan `created_at` **tidak berubah** | `updated` |
+
+Seluruh batch berjalan dalam **satu transaksi**. Satu entri tidak valid (status salah, siswa nonaktif, `class_id` tidak cocok, siswa ganda dalam payload) → seluruh batch dibatalkan dan **tidak ada baris yang berubah** → 400.
+
+Menyimpan ulang tanggal yang sama **tidak** menghasilkan 409. Ini perbedaan yang disengaja dari `POST /api/attendance` biasa; lihat D13 di `docs/implementation-notes.md`.
 
 ### `GET /api/attendance/<int:id>`
 → **200** objek absensi, atau **404**.

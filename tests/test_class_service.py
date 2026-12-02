@@ -188,6 +188,31 @@ def test_delete_class_with_attendance_history_is_deactivated(
     ).fetchone()["is_active"] == 0
 
 
+def test_delete_class_with_only_inactive_students_is_deactivated(
+    db, make_class, make_student
+):
+    """Siswa nonaktif tanpa histori tidak boleh memblokir, tapi juga tidak
+    boleh membuat kelas di-hard-delete: baris siswa masih menempel dan
+    dilindungi ON DELETE RESTRICT (D14).
+    """
+    class_id = make_class("VII-A")
+    make_student(class_id=class_id, is_active=0)
+
+    result = service(db).delete(class_id)
+
+    assert result == {"id": class_id, "deactivated": True}
+    assert db.execute(
+        "SELECT is_active FROM classes WHERE id = ?", (class_id,)
+    ).fetchone()["is_active"] == 0
+    # Baris siswa dan kelas tetap ada; tidak ada data yang hilang.
+    assert db.execute(
+        "SELECT COUNT(*) FROM students WHERE class_id = ?", (class_id,)
+    ).fetchone()[0] == 1
+    assert db.execute(
+        "SELECT COUNT(*) FROM classes WHERE id = ?", (class_id,)
+    ).fetchone()[0] == 1
+
+
 def test_delete_empty_class_removes_row(db, make_class):
     class_id = make_class("VII-A")
 

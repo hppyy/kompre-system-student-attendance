@@ -1,0 +1,78 @@
+# Implementation Notes — Keputusan yang Berubah Setelah Phase 1
+
+Dokumen ini mencatat **deviasi nyata** dari `docs/phase-1-design.md` dan `docs/api-specification.md` yang terjadi saat implementasi Phase 2–6. Tujuannya agar pembaca tidak membandingkan kode dengan dokumen yang sudah usang, dan agar setiap perubahan punya alasan yang bisa dipertanggungjawabkan saat presentasi.
+
+Aturan: setiap entri wajib menyebut **apa yang berubah**, **mengapa**, **bukti test**, dan **dampak**.
+
+---
+
+## D13 — Bulk roster menjadi *upsert*, bukan insert-only
+
+| | |
+|---|---|
+| **Kontrak awal** | `phase-1-design.md` §6.1: "Bulk save roster: satu transaksi, all-or-nothing. Satu baris tidak valid → seluruh batch dibatalkan (400/409)." `api-specification.md` §5: response `{"saved": n, "records": [...]}` |
+| **Kenyataan sekarang** | `POST /api/attendance/bulk` adalah **upsert**. Record `(student_id, attendance_date)` yang sudah ada **diperbarui di tempat** (`id` dan `created_at` tetap), record baru di-insert. Response menambah field `created` dan `updated`. |
+| **Alasan** | Rancangan awal hanya memikirkan insert. Akibatnya, guru yang membuka kembali tanggal yang sudah pernah diisi lalu menekan "Simpan" selalu mendapat **409** dan tidak bisa mengoreksi roster. `AGENTS.md` §4 mewajibkan: *"Editing attendance updates the existing record; it must not create a duplicate."* Upsert adalah satu-satunya perilaku yang memenuhi aturan itu tanpa memaksa guru mengoreksi satu per satu lewat PUT. |
+| **Bukti** | `tests/test_attendance_upsert.py::test_save_roster_updates_existing_record_in_place` (id tetap, `created_at` tetap, `COUNT(*)=1`), `::test_save_roster_mixes_insert_and_update`, `tests/test_api_attendance.py::test_bulk_twice_updates_instead_of_duplicating` |
+| **Dampak** | 409 untuk roster **tidak lagi dipakai**. 409 tetap berlaku untuk `POST /api/attendance` (semantik *create*). Endpoint bulk tetap atomik: satu entri tidak valid → nol baris berubah. |
+
+---
+
+## D14 — `class_not_empty` hanya menghitung siswa **aktif**
+
+| | |
+|---|---|
+| **Kontrak awal** | `phase-1-design.md` §6.2: "masih ada siswa terdaftar di kelas itu → 409 `class_not_empty`" — tanpa kualifikasi status aktif. |
+| **Kenyataan sekarang** | `DELETE /api/classes/<id>` memakai `ClassRepository.count_students(class_id, active_only=True)`. Kelas yang hanya berisi siswa **nonaktif** tidak menghasilkan 409. |
+| **Alasan** | Ada dua kelompok siswa: aktif dan nonaktif (yang sudah tidak bersekolah tetapi menyimpan histori absensi). Kelompok kedua tidak bisa dipindahkan atau dihapus karena dilindungi `ON DELETE RESTRICT` dan masih dirujuk data historis. Jika mereka ikut dihitung, kelas seperti itu **tidak akan pernah bisa dihapus maupun dinonaktifkan** — jalan buntu operasional. Solusinya: siswa aktif → 409 (pindahkan dulu); hanya siswa nonaktif → kelas **dinonaktifkan** (`is_active = 0`), bukan di-hard-delete, karena FK tetap akan menolak. |
+| **Bukti** | `tests/test_class_service.py` (kelas dengan siswa aktif → `class_not_empty`; kelas dengan siswa nonaktif → `deactivated`) |
+| **Dampak** | `DELETE` kelas punya tiga hasil, bukan dua: **409** (ada siswa aktif), **200 `deactivated`** (ada histori absensi **atau** ada siswa nonaktif), **200 `deleted`** (kosong dan tanpa histori). |
+
+---
+
+## D15 — Body non-JSON mengembalikan **415**, bukan 400
+
+| | |
+|---|---|
+| **Kontrak awal** | `test-plan.md` §2 memang sudah menulis "Body bukan JSON → 415", tetapi `phase-1-design.md` tidak menyebutkannya dan tabel validasi tidak membedakan format vs isi. |
+| **Kenyataan sekarang** | `json_body()` menolak request dengan `Content-Type` selain JSON memakai `ApiError("unsupported_media_type", ..., http_status=415)`. |
+| **Alasan** | 400 berarti "isi data salah", 415 berarti "format yang dikirim tidak didukung". Membedakannya membuat klien tahu apakah harus memperbaiki payload atau header. Ini juga alasan `415` ada di peta `_HTTP_CODES`. |
+| **Bukti** | `tests/test_errors.py` (helper `json_body` menolak non-JSON dengan 415), `tests/test_error_handlers.py` |
+| **Dampak** | Body JSON yang **rusak** (`Content-Type` benar, sintaks salah) tetap **400**, bukan 415 — keduanya jalur berbeda. |
+
+---
+
+## D16 — Error 500 sengaja tidak ditangani saat `TESTING=True`
+
+| | |
+|---|---|
+| **Kontrak awal** | `AGENTS.md` §7: "500 unexpected server error. Do not expose stack traces." |
+| **Kenyataan sekarang** | `register_error_handlers()` hanya memasang `@app.errorhandler(Exception)` bila `app.config["TESTING"]` **false**. Saat test berjalan, bug **naik ke permukaan** sebagai kegagalan test, bukan ditelan menjadi 500 JSON generik. |
+| **Alasan** | Handler 500 yang aktif saat test akan menyamarkan bug: test yang seharusnya gagal justru melihat response 500 yang "rapi". Menonaktifkannya saat test membuat defect terlihat. |
+| **Bukti** | `tests/test_error_handlers.py` menguji jalur `/api` tanpa `TESTING`; verifikasi 500 sungguhan dijadwalkan di Phase 10 dengan aplikasi non-testing. |
+| **Dampak** | Perilaku 500 **belum terverifikasi end-to-end**. Ini limitasi yang harus ditutup di Phase 10 dan tidak boleh diklaim lulus sebelum ada test yang benar-benar mematikan flag `TESTING`. |
+
+---
+
+## D17 — Nama file test mengikuti isi nyata, bukan rencana
+
+| | |
+|---|---|
+| **Kontrak awal** | `test-plan.md` §3 merencanakan 11 file: `test_services_attendance.py`, `test_services_report.py`, `test_repo_classes.py`, `test_repo_students.py`, `test_repo_attendance.py`, `test_api_errors.py`, `test_ui_smoke.py`, dan seterusnya. |
+| **Kenyataan sekarang** | **17 file** dengan nama berbeda: `test_attendance_service.py`, `test_report_service.py`, `test_repositories.py` (satu file untuk tiga repository), `test_pages.py`, `test_pages_attendance.py`, dan seterusnya. |
+| **Alasan** | Repository kelas/siswa/absensi cukup kecil sehingga dipisah per-file justru memecah test yang berbagi fixture dan pola yang sama. Sebaliknya, halaman kelas/siswa dan halaman absensi dipisah karena ditulis pada phase berbeda. Nama file mengikuti modul yang diuji (`test_<modul>.py`), bukan lapisan abstrak. |
+| **Bukti** | `python -m pytest --collect-only -q` → 17 file, 329 test. Rincian di `docs/test-plan.md` §3. |
+| **Dampak** | `test-plan.md` §3 sudah diperbarui agar menampilkan **realisasi**, dengan rencana awal dipertahankan sebagai kolom pembanding. |
+
+---
+
+## Ringkasan untuk presenter
+
+Jika ditanya "apakah implementasi sama dengan desain?", jawabannya: **tidak sepenuhnya, dan itu didokumentasikan.**
+
+- D13 dan D14 adalah perubahan **perilaku** yang lahir dari aturan di `AGENTS.md` (edit tidak boleh menduplikasi; histori tidak boleh hilang).
+- D15 adalah penyempurnaan **semantik HTTP**.
+- D16 adalah keputusan **proses** agar bug tidak tersamarkan.
+- D17 adalah penyesuaian **struktur test** terhadap kode nyata.
+
+Tidak ada perubahan yang dilakukan untuk "mempermudah test". Setiap entri di atas punya test yang menegakkan perilaku barunya.

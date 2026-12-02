@@ -20,11 +20,20 @@ Python 3.12 · Flask · SQLite · HTML/CSS/vanilla JS · REST API (JSON) · pyte
 | 6 — Attendance Recording | **Selesai** — roster upsert, riwayat, halaman absensi |
 | 7–14 | Belum dimulai |
 
-## Dokumen perencanaan
+## Dokumentasi
+
+**Perencanaan (Phase 1):**
 
 - `docs/phase-1-design.md` — requirement, keputusan desain, arsitektur, class design, ERD/DDL, aturan bisnis, page map.
 - `docs/api-specification.md` — kontrak endpoint, error envelope, tabel validasi, contoh response.
-- `docs/test-plan.md` — 74 test case dalam 11 file, fixture, dan defect yang paling mungkin lolos.
+- `docs/test-plan.md` — rencana test awal, realisasi per Phase 6, fixture, dan defect yang paling mungkin lolos.
+
+**Pelaksanaan:**
+
+- `docs/phase-log.md` — jejak per phase: yang dibangun, file, perintah verifikasi, hasil test nyata, deviasi.
+- `docs/implementation-notes.md` — keputusan yang **berubah** setelah Phase 1 (D13–D17), lengkap dengan alasan dan bukti test.
+
+Dokumen perencanaan dipertahankan sebagai catatan sejarah. Bila berbeda dengan kode, `implementation-notes.md` adalah rujukan yang berlaku.
 
 ## Keputusan desain utama
 
@@ -118,6 +127,8 @@ Konfigurasi dibaca dari environment variable; salin `.env.example` menjadi `.env
 ```bash
 python -m pytest
 ```
+
+Per akhir Phase 6: **330 test, semuanya lulus**. Untuk melihat baris ringkasan jumlah test, gunakan `python -m pytest -o addopts="" -q` — tanpa override itu, `addopts` di `pytest.ini` membuat output `-qq` dan menyembunyikan ringkasan.
 
 ## Limitasi yang diterima
 

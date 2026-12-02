@@ -1,0 +1,174 @@
+# Phase Log — Catatan Pelaksanaan Phase 1–6
+
+Dokumen ini adalah jejak pelaksanaan yang bisa diverifikasi, bukan narasi. Setiap phase mencatat: apa yang dibangun, file yang berubah, perintah verifikasi, hasil test nyata, dan deviasi dari rencana.
+
+**Cara membaca angka test di sini:** setiap angka diperoleh dengan menjalankan suite pada commit tersebut, bukan dari ingatan:
+
+```bash
+git checkout <commit>
+python -m pytest -o addopts="" -q
+```
+
+`-o addopts=""` dipakai karena `pytest.ini` sudah berisi `addopts = -q`; menambahkan `-q` lagi menjadi `-qq` dan menghilangkan baris `N passed`.
+
+---
+
+## Ringkasan
+
+| Phase | Commit | Test setelah phase | Status |
+|---|---|---|---|
+| 1 — Analysis and Planning | `9eafe0d` | 0 (belum ada kode) | Selesai, disetujui owner |
+| 2 — Project Setup | `b33fcc0` | **2 passed** | Selesai |
+| 3 — Database and Domain Models | `a918ee2` | **37 passed** | Selesai |
+| 4 — Repositories and Core Services | `6d315b9` | **172 passed** | Selesai |
+| 5 — Class and Student Management | `d360092` | **281 passed** | Selesai |
+| 6 — Attendance Recording | `394b308` | **329 passed** | Selesai |
+| — Dokumentasi (D13–D17) | *belum di-commit* | **330 passed** | Selesai |
+
+> Baris terakhir menambahkan satu test untuk D14 (kelas yang hanya berisi siswa nonaktif → `deactivated`), karena cabang `has_inactive_students` sebelumnya belum punya bukti. Commit `394b308` tetap 329; angka 330 adalah kondisi setelah dokumen ini ditulis.
+
+---
+
+## Phase 1 — Analysis and Planning
+
+**Keluaran:** tiga dokumen perencanaan, tanpa kode aplikasi.
+
+- `docs/phase-1-design.md` — requirement, 12 keputusan desain (D1–D12), use case, arsitektur, class design, ERD/DDL, aturan bisnis, page map, limitasi.
+- `docs/api-specification.md` — kontrak 18 endpoint, error envelope, tabel validasi.
+- `docs/test-plan.md` — rencana 74 test dalam 11 file, fixture, lima defect paling mungkin lolos.
+
+**Keputusan yang diminta owner sebelum lanjut:** NIS/NISN, tahun ajaran, sesi ganda per hari, riwayat kenaikan kelas. Hasilnya D1–D5. Owner juga meminta `gender` ditambahkan (D8).
+
+**Verifikasi:** tidak ada test yang bisa dijalankan — memang belum ada kode. Dinyatakan begitu, bukan diklaim lulus.
+
+---
+
+## Phase 2 — Project Setup
+
+**Dibangun:** app factory, `Config`/`TestConfig`, route `/health`, `run.py`, `pytest.ini`, `requirements.txt`, `.env.example`, `.gitignore`.
+
+**File:** `app/__init__.py`, `app/config.py`, `app/routes/health.py`, `run.py`, `pytest.ini`, `requirements.txt`, `tests/conftest.py`, `tests/test_health.py`.
+
+**Verifikasi:** `python -m pytest -o addopts="" -q` → **2 passed**.
+
+**Deviasi:** `TestConfig.DATABASE` memakai `:memory:` sebagai default; `conftest.py` menimpanya dengan file di `tmp_path` agar setiap test benar-benar terisolasi.
+
+---
+
+## Phase 3 — Database and Domain Models
+
+**Dibangun:** DDL `app/schema.sql`, koneksi SQLite dengan `PRAGMA foreign_keys=ON` per koneksi, perintah CLI `init-db`, dataclass entity.
+
+**File:** `app/database.py`, `app/schema.sql`, `app/models/entities.py`, `tests/test_database.py`, `tests/test_entities.py`, `tests/test_schema.py`, `tests/conftest.py` (fixture builder).
+
+**Verifikasi:** **37 passed**.
+
+**Invariant yang dikunci di sini:**
+- FK benar-benar aktif per koneksi (diuji lewat `raw_connection`, bukan lewat aplikasi).
+- `UNIQUE(student_id, attendance_date)` menolak duplikat di level database, bukan hanya di service.
+- `CHECK(status IN ('hadir','izin','sakit','alpa'))` menolak status lain di level database.
+- `nis` unik parsial: banyak `NULL` diizinkan, nilai non-`NULL` unik.
+
+---
+
+## Phase 4 — Repositories and Core Services
+
+**Dibangun:** tiga repository, `AttendanceService`, `ReportService`, modul error (`ApiError`, validator, JSON handler).
+
+**File:** `app/errors.py`, `app/repositories/{classes,students,attendance}.py`, `app/services/{attendance_service,report_service}.py`, `tests/test_errors.py`, `tests/test_error_handlers.py`, `tests/test_attendance_service.py`, `tests/test_report_service.py`, `tests/test_repositories.py`.
+
+**Verifikasi:** **172 passed**.
+
+**Bug nyata yang tertangkap:** `AttendanceRepository.update()` tidak menyertakan `changes["student_id"]`, sehingga mengubah siswa pada sebuah record absensi diam-diam diabaikan. Ditemukan oleh test update, diperbaiki saat itu juga.
+
+**Deviasi:** `.opencode/agents/` dikeluarkan dari tracking pada phase ini (permintaan owner) dan masuk `.gitignore`.
+
+---
+
+## Phase 5 — Class and Student Management
+
+**Dibangun:** `ClassService`, `StudentService`, blueprint `/api/classes` dan `/api/students`, empat halaman Jinja, CSS, JS.
+
+**File:** `app/services/{class_service,student_service}.py`, `app/routes/{api_classes,api_students,pages}.py`, `app/templates/classes/*`, `app/templates/students/*`, `app/templates/base.html`, `app/static/{css/app.css,js/app.js}`, `tests/test_class_service.py`, `tests/test_student_service.py`, `tests/test_api_classes.py`, `tests/test_api_students.py`, `tests/test_pages.py`.
+
+**Verifikasi:** **281 passed**.
+
+**Keputusan yang lahir di phase ini:**
+- D14 — `class_not_empty` hanya menghitung siswa aktif. Alasan: kelas yang hanya berisi siswa nonaktif tidak akan pernah bisa dihapus (FK RESTRICT) maupun dinonaktifkan kalau mereka ikut dihitung.
+- D15 — body non-JSON → 415, bukan 400.
+
+---
+
+## Phase 6 — Attendance Recording
+
+**Dibangun:** roster absensi harian (4 status + catatan), riwayat terfilter, endpoint absensi.
+
+**File:**
+- `app/repositories/attendance.py` — `upsert_many()`
+- `app/services/attendance_service.py` — `save_roster()` jadi upsert, `get()`, `list_records()`
+- `app/routes/api_attendance.py` — list, create, bulk, detail, PUT (tanpa DELETE)
+- `app/routes/pages.py` — `/attendance`, `/attendance/history`
+- `app/templates/attendance/{entry,history}.html`, `app/templates/base.html`, `app/static/{css,js}`
+- `tests/test_attendance_upsert.py` (16), `tests/test_api_attendance.py` (20), `tests/test_pages_attendance.py` (12)
+
+**Verifikasi:** **329 passed** (30,83 s) pada commit `394b308`; **330 passed** setelah test D14 ditambahkan.
+
+**Smoke server sungguhan** (port 5078, file database nyata, bukan test client):
+
+```
+bulk create:              201  created=2  updated=0
+bulk again:               201  created=0  updated=2
+same id kept:             True
+total records:            2
+duplicate single:         409
+bad status:               400
+future date:              400
+update in place:          sakit
+DELETE /api/attendance/1: 405
+filter status=sakit:      1
+/attendance, /attendance/history: 200
+roster shows student:     True | badge "tersimpan": True
+```
+
+Tidak ada `Traceback` di log server.
+
+**Bug nyata yang tertangkap:** `list_records()` memanggil `.isoformat()` pada hasil `_attendance_date()` yang sudah berupa string — `AttributeError` setiap kali filter `date` dipakai. Ditemukan `test_list_records_filters_by_date`, diperbaiki.
+
+**Bug di test saya sendiri:** satu assertion memeriksa pola whitespace HTML. Diganti dengan pemeriksaan atribut `checked` pada radio yang benar — memperbaiki test, bukan melonggarkan assertion.
+
+**Deviasi:** D13 — bulk menjadi upsert. Rancangan Phase 4 hanya insert, sehingga menyimpan ulang tanggal yang sama selalu 409 dan guru tidak bisa mengoreksi roster. `AGENTS.md` §4 mewajibkan edit memperbarui record yang sama.
+
+**Celah bukti yang ditemukan saat menulis dokumen ini:** D14 menyatakan kelas yang hanya berisi siswa nonaktif akan `deactivated`, tetapi test yang ada hanya menutup kasus "nonaktif **dan** punya histori absensi". Cabang `has_inactive_students` belum pernah dieksekusi. Test `test_delete_class_with_only_inactive_students_is_deactivated` ditambahkan; tanpa itu klaim D14 di dokumen akan tidak berdasar.
+
+---
+
+## Yang belum ada di akhir Phase 6
+
+Disebutkan eksplisit agar tidak diklaim selesai:
+
+| Belum ada | Dijadwalkan |
+|---|---|
+| Dashboard (`/`, `GET /api/dashboard`) | Phase 7 |
+| Rekap & laporan periode (`/recap`, `/report`, `GET /api/attendance/recap`, `/report`) | Phase 8 |
+| `test_api_recap_report.py` | Phase 8–9 |
+| Verifikasi error 500 dengan `TESTING=False` | Phase 10 |
+| Audit keamanan input | Phase 10 |
+| Dockerfile & smoke container | Phase 12 |
+| `docs/architecture.md`, `docs/database.md`, presenter notes final | Phase 13 |
+
+---
+
+## Cara mereproduksi seluruh angka di dokumen ini
+
+```bash
+# jumlah test per phase
+git checkout b33fcc0 && python -m pytest -o addopts="" -q   # 2 passed
+git checkout a918ee2 && python -m pytest -o addopts="" -q   # 37 passed
+git checkout 6d315b9 && python -m pytest -o addopts="" -q   # 172 passed
+git checkout d360092 && python -m pytest -o addopts="" -q   # 281 passed
+git checkout 394b308 && python -m pytest -o addopts="" -q   # 329 passed
+```
+
+Kondisi `main` setelah dokumen ini ditulis: **330 passed** (commit `394b308` + test D14).
+
+Smoke server Phase 6 memakai database terpisah (`DATABASE` diarahkan ke file temporer) sehingga database pengembang tidak tersentuh.

@@ -2,7 +2,11 @@
 
 Stack: pytest + Flask test client + SQLite sementara (temporary database). Semua tanggal deterministik; test tidak boleh menyentuh database pengembang.
 
-Target: **74 test**. Setiap aturan bisnis di `docs/phase-1-design.md` harus punya minimal satu assertion.
+Rencana awal (Phase 1): **74 test** dalam 11 file.
+
+Realisasi per akhir Phase 6: **330 test** dalam **17 file** — seluruhnya lulus. Setiap aturan bisnis di `docs/phase-1-design.md` punya minimal satu assertion.
+
+> Angka di bawah diverifikasi dengan `pytest --collect-only -q` pada commit `394b308` ditambah satu test D14 yang ditambahkan bersama dokumen ini. Suite dijalankan ulang di setiap commit Phase 2–6 (lihat `docs/phase-log.md`). Rencana awal sengaja dipertahankan agar selisihnya terlihat, bukan ditimpa.
 
 ---
 
@@ -10,13 +14,18 @@ Target: **74 test**. Setiap aturan bisnis di `docs/phase-1-design.md` harus puny
 
 | Fixture | Isi |
 |---|---|
-| `tmp_db_path` | file SQLite di direktori temporer, dihapus setelah test |
-| `app` | app factory dengan `TestConfig` menunjuk `tmp_db_path`, `TESTING=True` |
+| `database_path` | file SQLite di direktori temporer (`tmp_path`), terisolasi per test |
+| `app` | app factory dengan `TestConfig` yang menimpa `DATABASE`, `TESTING=True`, lalu `init_db()` |
 | `client` | `app.test_client()` |
-| `db` | koneksi langsung untuk assertion level DB |
-| `seed` | kelas VII-A/VIII-B, siswa aktif + nonaktif, beberapa absensi |
+| `db` | koneksi langsung untuk assertion level DB (dengan `PRAGMA foreign_keys=ON`) |
+| `raw_connection` | koneksi mentah tanpa row factory untuk menguji constraint SQLite |
+| `make_class` | membuat kelas, nama otomatis unik (VII-A, VII-B, …) |
+| `make_student` | membuat siswa dengan `nis`/`gender`/`class_id` yang bisa diatur |
+| `make_attendance` | membuat record absensi; `class_id` diambil dari siswa bila tidak diberikan |
 
-Fixture `app` wajib meng-assert `PRAGMA foreign_keys` bernilai `1` — tanpa ini, semua test FK menjadi tidak bermakna.
+Catatan: fixture `seed` yang direncanakan di Phase 1 **tidak dipakai**. Diganti oleh `make_class` / `make_student` / `make_attendance` karena test butuh komposisi data berbeda-beda, dan fixture builder lebih jelas daripada satu dataset besar bersama.
+
+FK diuji lewat `raw_connection`: tanpa `PRAGMA foreign_keys=ON` per koneksi, semua test FK menjadi tidak bermakna.
 
 ## 2. Aturan testable (acuan assertion)
 
@@ -76,21 +85,32 @@ Fixture `app` wajib meng-assert `PRAGMA foreign_keys` bernilai `1` — tanpa ini
 
 ## 3. Matriks test
 
-| Urutan | Layer | File | Fokus | Jumlah |
-|---|---|---|---|---|
-| 1 | Unit | `test_services_attendance.py` | normalisasi status, validasi gender/notes, aturan duplikat, mismatch kelas | 10 |
-| 2 | Unit | `test_services_report.py` | parse tanggal, rentang inklusif, preset weekly/monthly, persentase, zero-total | 8 |
-| 3 | Integration | `test_repo_classes.py` | CRUD, unique `class_name`, deactivate/hard delete | 6 |
-| 4 | Integration | `test_repo_students.py` | CRUD, unique `nis` (partial index), gender check, filter kelas | 6 |
-| 5 | Integration | `test_repo_attendance.py` | create/update, unique constraint, FK enforcement, snapshot pindah kelas | 8 |
-| 6 | API | `test_api_classes.py` | 200/201/400/404/409, search, `include_inactive` | 7 |
-| 7 | API | `test_api_students.py` | 200/201/400/404/409, gender, filter kelas | 7 |
-| 8 | API | `test_api_attendance.py` | CRUD, bulk atomik, duplikat, mismatch, filter | 10 |
-| 9 | API | `test_api_recap_report.py` | recap/report/dashboard, batas tanggal, persentase | 6 |
-| 10 | API | `test_api_errors.py` | envelope, 404/405/415/500 JSON, tanpa traceback | 3 |
-| 11 | UI | `test_ui_smoke.py` | 7 halaman render, roster kosong, 4 status tampil | 3 |
+Rencana Phase 1 dipertahankan di kolom "Rencana"; kolom "Realisasi" adalah file dan jumlah yang benar-benar ada.
 
-Total: **74**.
+| Lapisan | Rencana (Phase 1) | Realisasi (Phase 6) | Fokus | Jumlah |
+|---|---|---|---|---|
+| Setup | `test_health.py` | `test_health.py` | app factory, health check | 2 |
+| DB | — | `test_database.py` | koneksi, FK pragma per koneksi, `init_db` idempoten | 7 |
+| DB | — | `test_schema.py` | constraint, unique, FK, index, CHECK status | 21 |
+| Domain | — | `test_entities.py` | dataclass entity konsisten dengan schema | 7 |
+| Unit | `test_services_attendance.py` | `test_attendance_service.py` | normalisasi status, gender, notes, duplikat, mismatch kelas, tanggal masa depan | 41 |
+| Unit | `test_services_report.py` | `test_report_service.py` | parse tanggal, rentang inklusif, preset weekly/monthly, persentase, zero-total | 32 |
+| Unit | — | `test_errors.py` | helper validasi (`as_status`, `as_iso_date`, `as_int`, `as_notes`, `json_body`) | 39 |
+| Unit | — | `test_class_service.py` | CRUD kelas, unique, `class_not_empty`, deactivate vs hard delete | 29 |
+| Unit | — | `test_student_service.py` | CRUD siswa, NIS unik, gender, pindah kelas, deactivate | 37 |
+| Unit | — | `test_attendance_upsert.py` | upsert roster, `id`/`created_at` tetap, filter riwayat | 16 |
+| Integration | `test_repo_classes.py`, `test_repo_students.py`, `test_repo_attendance.py` | `test_repositories.py` | CRUD ketiga repository, unique constraint, FK enforcement, snapshot pindah kelas | 18 |
+| API | `test_api_classes.py` | `test_api_classes.py` | 200/201/400/404/409, search, `include_inactive` | 16 |
+| API | `test_api_students.py` | `test_api_students.py` | 200/201/400/404/409, gender, filter kelas | 14 |
+| API | `test_api_attendance.py` | `test_api_attendance.py` | CRUD, bulk upsert, duplikat, mismatch, filter, tanpa DELETE | 20 |
+| API | `test_api_recap_report.py` | *(Phase 8–9)* | recap/report/dashboard, batas tanggal, persentase | — |
+| API | `test_api_errors.py` | `test_error_handlers.py` | envelope, 404/405/415 JSON, tanpa traceback | 5 |
+| UI | `test_ui_smoke.py` | `test_pages.py` | halaman kelas & siswa render | 14 |
+| UI | `test_ui_smoke.py` | `test_pages_attendance.py` | halaman absensi & riwayat, roster kosong, 4 status tampil | 12 |
+
+Total realisasi per Phase 6: **330 test, 17 file, semuanya lulus.**
+
+Belum ada di Phase 6 dan dijadwalkan pada phase berikutnya: `recap`/`report`/`dashboard` (Phase 8–9), verifikasi error 500 dengan `TESTING=False` (Phase 10), smoke Docker (Phase 12).
 
 ## 4. Lima defect paling mungkin lolos
 
@@ -105,11 +125,18 @@ Total: **74**.
 ## 5. Eksekusi
 
 ```bash
-python -m pytest -q
-python -m pytest --cov=app --cov-report=term-missing
+python -m pytest
 ```
 
 Hasil test dilaporkan apa adanya (passed/failed/skipped). Test yang tidak dapat dijalankan karena lingkungan (mis. Docker tidak tersedia) dilaporkan sebagai limitasi, bukan dianggap lulus.
+
+Catatan: `pytest.ini` sudah menyetel `addopts = -q`, sehingga `-q` tambahan menjadi `-qq` dan **menyembunyikan baris ringkasan** `N passed`. Untuk melihat jumlah test, jalankan:
+
+```bash
+python -m pytest -o addopts="" -q
+```
+
+Perintah coverage (`--cov=app`) **belum bisa dipakai**: `pytest-cov` tidak ada di `requirements.txt`. Angka coverage karena itu tidak pernah dilaporkan di dokumen ini.
 
 ## 6. Di luar cakupan test
 
