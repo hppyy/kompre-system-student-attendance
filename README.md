@@ -2,6 +2,10 @@
 
 **Akun pemilik repository:** `hppyy`
 
+Nama: Happy Sefia
+NPM: 2371020077
+kelompok: 10
+
 Repository: [hppyy/kompre-system-student-attendance](https://github.com/hppyy/kompre-system-student-attendance)
 
 # Buku Absen Sekolah — Student Attendance Management System
